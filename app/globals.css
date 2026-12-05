@@ -156,6 +156,196 @@ body {
   line-height: 1.4;
 }
 
+/* ——— Permission gate ——— */
+
+.permission-gate {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  display: grid;
+  place-items: end stretch;
+  overflow: hidden;
+  color: var(--fog);
+}
+
+.permission-gate__media {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: center / cover no-repeat url("/img/ride.jpg");
+  filter: saturate(0.85);
+}
+
+.permission-gate__veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(
+      180deg,
+      rgb(18 16 14 / 0.35) 0%,
+      rgb(18 16 14 / 0.72) 48%,
+      rgb(18 16 14 / 0.96) 100%
+    );
+}
+
+.permission-gate__panel {
+  position: relative;
+  z-index: 2;
+  width: min(28rem, 100%);
+  margin: 0 auto 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: clamp(1.5rem, 4vw, 2.75rem);
+  padding-bottom: max(2.25rem, env(safe-area-inset-bottom));
+  animation: brand-in 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.permission-gate__brand {
+  margin: 0;
+  font-family: var(--font-display), Syne, sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--taxi);
+}
+
+.permission-gate__title {
+  margin: 0;
+  font-family: var(--font-display), Syne, sans-serif;
+  font-size: clamp(2rem, 7vw, 2.75rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.permission-gate__line {
+  margin: 0;
+  max-width: 24rem;
+  color: var(--fog-muted);
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+
+.permission-gate__list {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.permission-gate__item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.85rem;
+  align-items: center;
+  padding: 0.85rem 1rem;
+  border: 1px solid rgb(245 197 24 / 0.22);
+  background: rgb(42 33 24 / 0.72);
+}
+
+.permission-gate__item.is-demo {
+  border-color: rgb(245 197 24 / 0.4);
+}
+
+.permission-gate__icon {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  color: var(--taxi);
+  background: rgb(18 16 14 / 0.55);
+}
+
+.permission-gate__item strong {
+  display: block;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.permission-gate__detail {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--fog-muted);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.permission-gate__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 0.35rem;
+}
+
+.permission-gate__allow {
+  appearance: none;
+  border: 0;
+  padding: 0.9rem 1.45rem;
+  border-radius: 999px;
+  background: var(--taxi);
+  color: var(--asphalt);
+  font-family: var(--font-display), Syne, sans-serif;
+  font-size: 1.02rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.permission-gate__allow:hover:not(:disabled) {
+  background: #ffd34a;
+}
+
+.permission-gate__allow:disabled {
+  opacity: 0.72;
+  cursor: wait;
+}
+
+.permission-gate__allow:focus-visible,
+.permission-gate__back:focus-visible {
+  outline: 3px solid var(--fog);
+  outline-offset: 3px;
+}
+
+.permission-gate__back {
+  appearance: none;
+  border: 1px solid rgb(239 230 214 / 0.28);
+  padding: 0.9rem 1.2rem;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fog);
+  font-family: var(--font-display), Syne, sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.permission-gate__back:hover:not(:disabled) {
+  border-color: var(--fog);
+}
+
+.permission-gate__back:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.permission-gate__error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.permission-gate__note {
+  margin: 0;
+  color: rgb(201 187 166 / 0.7);
+  font-size: 0.82rem;
+  line-height: 1.4;
+  max-width: 24rem;
+}
+
 /* ——— Drive shell / map / avatar layout ——— */
 
 .drive-shell {

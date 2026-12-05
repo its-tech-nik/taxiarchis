@@ -19,8 +19,8 @@ export function StartScreen({ busy, error, demo, onStart }: StartScreenProps) {
         </h1>
         <p className="start-screen__line">
           {demo
-            ? "Demo mode: fake Athens GPS, real mic. Tap once to ride."
-            : "Your cocky Greek co-driver. Tap once — mic, location, map."}
+            ? "Demo mode: fake Athens GPS, real mic. Tap to continue."
+            : "Your cocky Greek co-driver. Tap Start drive, then allow mic and location."}
         </p>
         <button
           type="button"
@@ -28,7 +28,7 @@ export function StartScreen({ busy, error, demo, onStart }: StartScreenProps) {
           onClick={onStart}
           disabled={busy}
         >
-          {busy ? "Starting…" : "Start drive"}
+          Start drive
         </button>
         {error ? (
           <p className="start-screen__error" role="alert">

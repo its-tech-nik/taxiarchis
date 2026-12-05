@@ -5,7 +5,7 @@ export type DrivePermissions = {
 
 /**
  * Request microphone + location together in one user gesture.
- * No multi-step onboarding — both prompts fire from Start drive.
+ * Call from the in-app PermissionGate confirm action (browser dialogs still appear).
  */
 export async function requestDrivePermissions(): Promise<DrivePermissions> {
   if (!navigator.mediaDevices?.getUserMedia) {

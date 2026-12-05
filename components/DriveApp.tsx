@@ -6,6 +6,7 @@ import {
   type AvatarStageHandle,
 } from "@/components/AvatarStage";
 import { DriveMap } from "@/components/DriveMap";
+import { PermissionGate } from "@/components/PermissionGate";
 import { StartScreen } from "@/components/StartScreen";
 import { createAudioMeter } from "@/lib/audio-meter";
 import {
@@ -21,7 +22,13 @@ import {
   requestDrivePermissions,
 } from "@/lib/permissions";
 
-type Phase = "idle" | "starting" | "driving" | "ending" | "ended";
+type Phase =
+  | "idle"
+  | "permissions"
+  | "starting"
+  | "driving"
+  | "ending"
+  | "ended";
 
 const GREETING =
   "Έλα φίλε μου, κάτσε. Εγώ είμαι ο Ταξιάρχης — άστο πάνω μου, ξέρω όλους τους δρόμους και όλα τα μαγαζιά.";
@@ -316,7 +323,19 @@ export function DriveApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
-  async function handleStart() {
+  function handleStart() {
+    setError(null);
+    const useDemo = isDemoModeFromSearch(window.location.search);
+    setDemoMode(useDemo);
+    setPhase("permissions");
+  }
+
+  function handlePermissionBack() {
+    setError(null);
+    setPhase("idle");
+  }
+
+  async function handleAllowAccess() {
     setError(null);
     setPhase("starting");
     const useDemo = isDemoModeFromSearch(window.location.search);
@@ -359,7 +378,7 @@ export function DriveApp() {
     } catch (err) {
       teardownSession();
       setError(permissionErrorMessage(err));
-      setPhase("idle");
+      setPhase("permissions");
     }
   }
 
@@ -386,11 +405,23 @@ export function DriveApp() {
     );
   }
 
-  if (phase !== "driving" && phase !== "ending") {
+  if (phase === "permissions" || phase === "starting") {
     return (
-      <StartScreen
+      <PermissionGate
+        demo={demoMode}
         busy={phase === "starting"}
         error={error}
+        onAllow={handleAllowAccess}
+        onBack={handlePermissionBack}
+      />
+    );
+  }
+
+  if (phase === "idle") {
+    return (
+      <StartScreen
+        busy={false}
+        error={null}
         demo={demoMode}
         onStart={handleStart}
       />
