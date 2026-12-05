@@ -17,9 +17,14 @@ import type { LatLng } from "@/lib/geo";
 type DestinationSearchProps = {
   bias: LatLng | null;
   onPick: (place: DestinationPick) => void;
+  onFocusChange?: (focused: boolean) => void;
 };
 
-export function DestinationSearch({ bias, onPick }: DestinationSearchProps) {
+export function DestinationSearch({
+  bias,
+  onPick,
+  onFocusChange,
+}: DestinationSearchProps) {
   const listId = useId();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -110,6 +115,11 @@ export function DestinationSearch({ bias, onPick }: DestinationSearchProps) {
     setLoading(false);
     setActiveIndex(-1);
     onPick(place);
+    onFocusChange?.(false);
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && rootRef.current?.contains(active)) {
+      active.blur();
+    }
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -133,7 +143,17 @@ export function DestinationSearch({ bias, onPick }: DestinationSearchProps) {
   }
 
   return (
-    <div className="destination-search" ref={rootRef}>
+    <div
+      className="destination-search"
+      ref={rootRef}
+      onFocus={() => onFocusChange?.(true)}
+      onBlur={(event) => {
+        const next = event.relatedTarget as Node | null;
+        if (!rootRef.current?.contains(next)) {
+          onFocusChange?.(false);
+        }
+      }}
+    >
       <label className="destination-search__label" htmlFor="destination-input">
         Destination
       </label>
@@ -154,6 +174,7 @@ export function DestinationSearch({ bias, onPick }: DestinationSearchProps) {
           setOpen(true);
         }}
         onFocus={() => {
+          onFocusChange?.(true);
           if (!lockedRef.current && suggestions.length > 0) setOpen(true);
         }}
         onKeyDown={onKeyDown}

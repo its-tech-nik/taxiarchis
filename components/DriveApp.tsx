@@ -74,6 +74,7 @@ export function DriveApp() {
   const [focusVehicleToken, setFocusVehicleToken] = useState(0);
   const [rideMood, setRideMood] = useState(0);
   const [hostListening, setHostListening] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
 
   const streamRef = useRef<MediaStream | null>(null);
   const watchIdRef = useRef<number | null>(null);
@@ -728,6 +729,7 @@ export function DriveApp() {
         "drive-shell",
         "drive-shell--with-driver",
         showDemoGpsBadge ? "drive-shell--demo-gps" : "",
+        searchFocused ? "drive-shell--search-focus" : "",
         driverSpeaking ? "is-speaking" : "",
       ]
         .filter(Boolean)
@@ -749,8 +751,10 @@ export function DriveApp() {
           ) : null}
           <DestinationSearch
             bias={routeOrigin}
+            onFocusChange={setSearchFocused}
             onPick={(place) => {
               pendingArriveRef.current = false;
+              setSearchFocused(false);
               setPendingDestination(place);
               setActiveDestination(null);
               setRoutePath([]);

@@ -448,8 +448,8 @@ body {
   position: absolute;
   z-index: 500;
   right: 0.75rem;
-  /* Sit under the destination search pill (+ cancel slider). */
-  top: calc(max(0.75rem, env(safe-area-inset-top)) + 7.55rem);
+  /* Sit under the destination search pill. */
+  top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.4rem);
   appearance: none;
   border: 0;
   padding: 0.55rem 0.9rem;
@@ -461,9 +461,18 @@ body {
   font-weight: 700;
   cursor: pointer;
   box-shadow: 0 8px 20px rgb(0 0 0 / 0.35);
+  transition: top 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .drive-shell--demo-gps .follow-btn {
+  top: calc(max(0.75rem, env(safe-area-inset-top)) + 5.6rem);
+}
+
+.drive-shell--search-focus .follow-btn {
+  top: calc(max(0.75rem, env(safe-area-inset-top)) + 7.55rem);
+}
+
+.drive-shell--search-focus.drive-shell--demo-gps .follow-btn {
   top: calc(max(0.75rem, env(safe-area-inset-top)) + 9.9rem);
 }
 
@@ -489,13 +498,22 @@ body {
 
 .destination-search {
   position: absolute;
-  top: calc(max(0.75rem, env(safe-area-inset-top)) + 4.2rem);
+  top: max(0.75rem, env(safe-area-inset-top));
   left: 50%;
   translate: -50% 0;
   width: min(22rem, calc(100% - 1.5rem));
+  transition: top 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .drive-shell--demo-gps .destination-search {
+  top: calc(max(0.75rem, env(safe-area-inset-top)) + 2.35rem);
+}
+
+.drive-shell--search-focus .destination-search {
+  top: calc(max(0.75rem, env(safe-area-inset-top)) + 4.2rem);
+}
+
+.drive-shell--search-focus.drive-shell--demo-gps .destination-search {
   top: calc(max(0.75rem, env(safe-area-inset-top)) + 6.55rem);
 }
 
@@ -587,16 +605,25 @@ body {
   position: absolute;
   left: 50%;
   translate: -50% 0;
-  top: calc(max(0.75rem, env(safe-area-inset-top)) + 7.75rem);
+  top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.55rem);
   width: min(22rem, calc(100% - 1.5rem));
   padding: 0.75rem 0.85rem;
   border-radius: 1rem;
   background: rgb(18 16 14 / 0.94);
   border: 1px solid rgb(245 197 24 / 0.28);
   box-shadow: 0 14px 34px rgb(0 0 0 / 0.4);
+  transition: top 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .drive-shell--demo-gps .drive-there {
+  top: calc(max(0.75rem, env(safe-area-inset-top)) + 5.9rem);
+}
+
+.drive-shell--search-focus .drive-there {
+  top: calc(max(0.75rem, env(safe-area-inset-top)) + 7.75rem);
+}
+
+.drive-shell--search-focus.drive-shell--demo-gps .drive-there {
   top: calc(max(0.75rem, env(safe-area-inset-top)) + 10.1rem);
 }
 
@@ -716,7 +743,6 @@ body {
   z-index: 6;
   top: max(0.75rem, env(safe-area-inset-top));
   left: 50%;
-  translate: -50% 0;
   width: min(24rem, calc(100% - 1.25rem));
   height: 3.75rem;
   border-radius: 999px;
@@ -729,6 +755,30 @@ body {
   touch-action: none;
   user-select: none;
   cursor: pointer;
+  /* Hidden until search is focused — slides down with the search bar. */
+  translate: -50% calc(-100% - 0.85rem);
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    translate 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 280ms ease,
+    visibility 0s linear 420ms;
+}
+
+.drive-shell--search-focus .cancel-ride-slider {
+  translate: -50% 0;
+  opacity: 1;
+  pointer-events: auto;
+  visibility: visible;
+  transition:
+    translate 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 240ms ease 40ms,
+    visibility 0s linear 0s;
+}
+
+.drive-shell:not(.drive-shell--search-focus) .cancel-ride-slider__shimmer {
+  animation: none;
 }
 
 .cancel-ride-slider__fill {
@@ -840,8 +890,9 @@ body {
 .demo-badge {
   position: absolute;
   z-index: 560;
-  top: calc(max(0.75rem, env(safe-area-inset-top)) + 4.2rem);
-  left: max(0.75rem, env(safe-area-inset-left));
+  top: max(0.75rem, env(safe-area-inset-top));
+  left: 50%;
+  translate: -50% 0;
   padding: 0.35rem 0.75rem;
   border-radius: 999px;
   background: rgb(18 16 14 / 0.88);
@@ -851,6 +902,16 @@ body {
   letter-spacing: 0.02em;
   box-shadow: 0 8px 20px rgb(0 0 0 / 0.3);
   pointer-events: none;
+  transition:
+    top 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    left 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    translate 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.drive-shell--search-focus .demo-badge {
+  top: calc(max(0.75rem, env(safe-area-inset-top)) + 4.2rem);
+  left: max(0.75rem, env(safe-area-inset-left));
+  translate: none;
 }
 
 .start-screen__hint {
@@ -1094,6 +1155,15 @@ body {
 
   .cancel-ride-slider:not(.is-dragging) .cancel-ride-slider__knob,
   .cancel-ride-slider:not(.is-dragging) .cancel-ride-slider__fill {
+    transition: none;
+  }
+
+  .cancel-ride-slider,
+  .drive-shell--search-focus .cancel-ride-slider,
+  .destination-search,
+  .follow-btn,
+  .drive-there,
+  .demo-badge {
     transition: none;
   }
 }
