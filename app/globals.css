@@ -385,8 +385,9 @@ body {
   bottom: 0;
   z-index: 3;
   /* ride.jpg is 1672×941 — keep that ratio so the driver isn't squashed. */
-  height: min(48dvh, calc(100vw * 941 / 1672));
-  overflow: hidden;
+  height: min(56dvh, calc(100vw * 941 / 1672));
+  /* Let the head sit above the diagonal into the map. */
+  overflow: visible;
   background: transparent;
   pointer-events: none;
   transition:
@@ -403,18 +404,20 @@ body {
   width: auto;
   aspect-ratio: 1672 / 941;
   max-width: 100%;
+  overflow: visible;
 }
 
-/* Soften Commit clip so more of the driver's head stays visible over the map. */
+/*
+ * Same Commit-2026 art (ride.jpg + video). Clip keeps the cabin wedge, but the
+ * right edge sits high enough that Kostas' head clears the diagonal over the map.
+ */
 .avatar-stage .driver-layer {
-  /* Box matches painting AR — 100% 100% no longer distorts. */
   background-size: 100% 100%;
   background-position: center;
-  clip-path: polygon(0 78%, 100% 28%, 100% 100%, 0 100%);
+  clip-path: polygon(0 90%, 55% 52%, 100% 22%, 100% 100%, 0 100%);
 }
 
 .avatar-stage .driver-video {
-  /* Same coordinate space as the painting; keep fill only inside correct AR. */
   object-fit: fill;
 }
 
