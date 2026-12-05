@@ -5,6 +5,7 @@ import {
   AvatarStage,
   type AvatarStageHandle,
 } from "@/components/AvatarStage";
+import { CancelRideSlider } from "@/components/CancelRideSlider";
 import { DestinationSearch } from "@/components/DestinationSearch";
 import { DriveMap } from "@/components/DriveMap";
 import {
@@ -49,6 +50,9 @@ const CACHE_RADIUS_M = 200;
 const ARRIVAL_RADIUS_M = 45;
 const VOICE_RMS = 0.035;
 const QUIET_RMS = 0.02;
+/** Slightly hotter than VOICE_RMS so speaker bleed is less likely to cut him off. */
+const BARGE_RMS = 0.05;
+const BARGE_FRAMES = 4;
 
 export function DriveApp() {
   const [phase, setPhase] = useState<Phase>("idle");
@@ -69,6 +73,7 @@ export function DriveApp() {
   const [routeError, setRouteError] = useState<string | null>(null);
   const [focusVehicleToken, setFocusVehicleToken] = useState(0);
   const [rideMood, setRideMood] = useState(0);
+  const [hostListening, setHostListening] = useState(false);
 
   const streamRef = useRef<MediaStream | null>(null);
   const watchIdRef = useRef<number | null>(null);
@@ -95,16 +100,24 @@ export function DriveApp() {
   const activeDestinationRef = useRef<DestinationPick | null>(null);
   const pendingArriveRef = useRef(false);
   const arrivingRef = useRef(false);
+  const bargeEpochRef = useRef(0);
+  const bargeFramesRef = useRef(0);
+  const voiceWavesRef = useRef<HTMLSpanElement | null>(null);
 
   useEffect(() => {
     setDemoMode(isDemoModeFromSearch(window.location.search));
   }, []);
 
+  function setVoiceCapturing(active: boolean) {
+    voiceActiveRef.current = active;
+    setHostListening(active);
+  }
+
   useEffect(() => {
     driverSpeakingRef.current = driverSpeaking;
     if (driverSpeaking) {
       quietSinceRef.current = null;
-      voiceActiveRef.current = false;
+      setVoiceCapturing(false);
       stopRecorder({ discard: true });
       setDriverVisible(true);
       return;
@@ -239,13 +252,27 @@ export function DriveApp() {
     if (liveGpsRef.current) maybeArriveNearDestination(point);
   }
 
+  function interruptDriver() {
+    bargeEpochRef.current += 1;
+    bargeFramesRef.current = 0;
+    avatarRef.current?.stop();
+    driverSpeakingRef.current = false;
+    setDriverSpeaking(false);
+    // Free the mic pipeline so the host utterance can be processed.
+    busyRef.current = false;
+  }
+
   async function speakLine(text: string) {
+    const epoch = bargeEpochRef.current;
     busyRef.current = true;
     try {
+      if (epoch !== bargeEpochRef.current) return;
       await avatarRef.current?.speak(text);
     } finally {
-      busyRef.current = false;
-      flushPendingArrival();
+      if (bargeEpochRef.current === epoch) {
+        busyRef.current = false;
+        flushPendingArrival();
+      }
     }
   }
 
@@ -262,6 +289,7 @@ export function DriveApp() {
       haversineMeters(lastPullPosRef.current, here) < CACHE_RADIUS_M;
 
     lastPullAtRef.current = now;
+    const epoch = bargeEpochRef.current;
     busyRef.current = true;
 
     try {
@@ -291,6 +319,8 @@ export function DriveApp() {
         }
       }
 
+      if (epoch !== bargeEpochRef.current) return;
+
       const storyRes = await fetch("/api/story", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -304,13 +334,16 @@ export function DriveApp() {
             : {},
         ),
       });
+      if (epoch !== bargeEpochRef.current) return;
       const storyData = (await storyRes.json()) as { text?: string };
       const line = storyData.text?.trim();
-      if (line) await speakLine(line);
+      if (line && epoch === bargeEpochRef.current) await speakLine(line);
     } finally {
-      busyRef.current = false;
-      quietSinceRef.current = null;
-      flushPendingArrival();
+      if (bargeEpochRef.current === epoch) {
+        busyRef.current = false;
+        quietSinceRef.current = null;
+        flushPendingArrival();
+      }
     }
   }
 
@@ -318,6 +351,7 @@ export function DriveApp() {
     if (busyRef.current || driverSpeakingRef.current) return;
     if (blob.size < 1200) return;
 
+    const epoch = bargeEpochRef.current;
     busyRef.current = true;
     try {
       const form = new FormData();
@@ -327,19 +361,23 @@ export function DriveApp() {
       const sttData = (await stt.json()) as { text?: string };
       const heard = sttData.text?.trim();
       if (!heard) return;
+      if (epoch !== bargeEpochRef.current) return;
 
       const chat = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: heard }),
       });
+      if (epoch !== bargeEpochRef.current) return;
       const chatData = (await chat.json()) as { text?: string };
       const reply = chatData.text?.trim();
-      if (reply) await speakLine(reply);
+      if (reply && epoch === bargeEpochRef.current) await speakLine(reply);
     } finally {
-      busyRef.current = false;
-      quietSinceRef.current = null;
-      flushPendingArrival();
+      if (bargeEpochRef.current === epoch) {
+        busyRef.current = false;
+        quietSinceRef.current = null;
+        flushPendingArrival();
+      }
     }
   }
 
@@ -393,20 +431,53 @@ export function DriveApp() {
 
     const tick = () => {
       if (!meterRef.current) return;
-      if (phaseRefIsDriving() && !driverSpeakingRef.current && !busyRef.current) {
-        const level = meter.rms();
+      if (!phaseRefIsDriving()) {
+        quietSinceRef.current = null;
+        bargeFramesRef.current = 0;
+        raf = requestAnimationFrame(tick);
+        return;
+      }
 
+      const level = meter.rms();
+      const speaking = driverSpeakingRef.current;
+      const busy = busyRef.current;
+
+      const waves = voiceWavesRef.current;
+      if (voiceActiveRef.current && waves) {
+        const levels = meter.bands(waves.children.length);
+        for (let i = 0; i < levels.length; i++) {
+          const bar = waves.children[i] as HTMLElement | undefined;
+          if (!bar) continue;
+          bar.style.height = `${(0.18 + levels[i] * 0.95).toFixed(3)}rem`;
+        }
+      }
+
+      // Talk over him: sustained loudness cuts TTS and starts capturing.
+      if (speaking && !voiceActiveRef.current) {
+        quietSinceRef.current = null;
+        if (level >= BARGE_RMS) {
+          bargeFramesRef.current += 1;
+          if (bargeFramesRef.current >= BARGE_FRAMES) {
+            interruptDriver();
+            setVoiceCapturing(true);
+            startRecorder();
+          }
+        } else {
+          bargeFramesRef.current = 0;
+        }
+      } else if (!busy || voiceActiveRef.current) {
+        bargeFramesRef.current = 0;
         if (level >= VOICE_RMS) {
           quietSinceRef.current = null;
           if (!voiceActiveRef.current) {
-            voiceActiveRef.current = true;
+            setVoiceCapturing(true);
             startRecorder();
           }
         } else if (level <= QUIET_RMS) {
           if (voiceActiveRef.current) {
-            voiceActiveRef.current = false;
+            setVoiceCapturing(false);
             stopRecorder();
-          } else {
+          } else if (!busy) {
             const now = performance.now();
             if (quietSinceRef.current === null) quietSinceRef.current = now;
             else if (now - quietSinceRef.current >= SILENCE_MS) {
@@ -417,6 +488,7 @@ export function DriveApp() {
         }
       } else {
         quietSinceRef.current = null;
+        bargeFramesRef.current = 0;
       }
       raf = requestAnimationFrame(tick);
     };
@@ -529,6 +601,7 @@ export function DriveApp() {
     busyRef.current = false;
     stopSimulatedMotion();
     teardownSession();
+    setVoiceCapturing(false);
     setDriverSpeaking(false);
     setDriverVisible(false);
     setPhase("ended");
@@ -544,7 +617,7 @@ export function DriveApp() {
     lastPullPosRef.current = null;
     lastWorstRef.current = null;
     quietSinceRef.current = null;
-    voiceActiveRef.current = false;
+    setVoiceCapturing(false);
     setError(null);
     setPosition(null);
     setTrail([]);
@@ -738,13 +811,23 @@ export function DriveApp() {
         visible={driverVisible}
         onSpeakingChange={setDriverSpeaking}
       />
-      <button
-        type="button"
-        className="cancel-ride"
-        onClick={handleCancelRide}
-      >
-        Cancel ride
-      </button>
+      {hostListening ? (
+        <div className="listening-chip" role="status" aria-live="polite">
+          <span
+            className="listening-chip__waves"
+            ref={voiceWavesRef}
+            aria-hidden="true"
+          >
+            <i />
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
+          Hearing you
+        </div>
+      ) : null}
+      <CancelRideSlider onConfirm={handleCancelRide} />
     </div>
   );
 }

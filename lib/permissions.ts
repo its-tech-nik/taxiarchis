@@ -117,7 +117,10 @@ export async function requestDrivePermissions(): Promise<DrivePermissions> {
   }
 
   const micPromise = navigator.mediaDevices.getUserMedia({
-    audio: true,
+    audio: {
+      echoCancellation: true,
+      noiseSuppression: true,
+    },
     video: false,
   });
 
@@ -137,7 +140,10 @@ export async function requestDrivePermissions(): Promise<DrivePermissions> {
 export async function requestMicrophoneOptional(): Promise<MediaStream | null> {
   if (!canUseMicrophone()) return null;
   return navigator.mediaDevices.getUserMedia({
-    audio: true,
+    audio: {
+      echoCancellation: true,
+      noiseSuppression: true,
+    },
     video: false,
   });
 }

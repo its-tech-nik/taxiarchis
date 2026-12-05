@@ -35,6 +35,9 @@ export const AvatarStage = forwardRef<AvatarStageHandle, AvatarStageProps>(
     const audioRef = useRef<HTMLAudioElement | null>(null);
     const audioUrlRef = useRef<string | null>(null);
     const speakingRef = useRef(false);
+    const speakGenRef = useRef(0);
+    const playResolveRef = useRef<(() => void) | null>(null);
+    const fallbackTimerRef = useRef<number | null>(null);
 
     useEffect(() => {
       const jaw = jawRef.current;
@@ -47,10 +50,26 @@ export const AvatarStage = forwardRef<AvatarStageHandle, AvatarStageProps>(
       kostasRef.current.rest();
 
       return () => {
+        speakGenRef.current += 1;
+        if (fallbackTimerRef.current !== null) {
+          window.clearTimeout(fallbackTimerRef.current);
+          fallbackTimerRef.current = null;
+        }
+        playResolveRef.current = null;
         kostasRef.current?.rest();
         camRef.current?.hush();
         kostasRef.current = null;
         camRef.current = null;
+        if (audioRef.current) {
+          audioRef.current.onended = null;
+          audioRef.current.onerror = null;
+          audioRef.current.pause();
+          audioRef.current = null;
+        }
+        if (audioUrlRef.current) {
+          URL.revokeObjectURL(audioUrlRef.current);
+          audioUrlRef.current = null;
+        }
       };
     }, []);
 
@@ -65,6 +84,16 @@ export const AvatarStage = forwardRef<AvatarStageHandle, AvatarStageProps>(
         URL.revokeObjectURL(audioUrlRef.current);
         audioUrlRef.current = null;
       }
+    }
+
+    function clearPlaybackWaiters() {
+      if (fallbackTimerRef.current !== null) {
+        window.clearTimeout(fallbackTimerRef.current);
+        fallbackTimerRef.current = null;
+      }
+      const resolve = playResolveRef.current;
+      playResolveRef.current = null;
+      resolve?.();
     }
 
     function finishSpeaking() {
@@ -82,6 +111,8 @@ export const AvatarStage = forwardRef<AvatarStageHandle, AvatarStageProps>(
         const trimmed = text.trim();
         if (!trimmed) return;
 
+        const gen = ++speakGenRef.current;
+        clearPlaybackWaiters();
         finishSpeaking();
         speakingRef.current = true;
         onSpeakingChange?.(true);
@@ -90,33 +121,57 @@ export const AvatarStage = forwardRef<AvatarStageHandle, AvatarStageProps>(
           try {
             const { audioUrl, alignment, text: spoken } =
               await fetchDriverSpeech(trimmed);
+            if (gen !== speakGenRef.current) {
+              URL.revokeObjectURL(audioUrl);
+              return;
+            }
             audioUrlRef.current = audioUrl;
 
             const audio = new Audio(audioUrl);
             audioRef.current = audio;
 
-            await new Promise<void>((resolve, reject) => {
+            await new Promise<void>((resolve) => {
+              playResolveRef.current = resolve;
               audio.onended = () => resolve();
-              audio.onerror = () => reject(new Error("Audio playback failed."));
-              void audio.play().then(() => {
-                kostasRef.current?.animate(
-                  audio,
-                  alignment as Alignment | null,
-                  spoken,
-                );
-                camRef.current?.talk();
-              }, reject);
+              audio.onerror = () => resolve();
+              void audio.play().then(
+                () => {
+                  if (gen !== speakGenRef.current) {
+                    resolve();
+                    return;
+                  }
+                  kostasRef.current?.animate(
+                    audio,
+                    alignment as Alignment | null,
+                    spoken,
+                  );
+                  camRef.current?.talk();
+                },
+                () => resolve(),
+              );
             });
           } catch {
+            if (gen !== speakGenRef.current) return;
             // Keys may be unset; still show split layout + talking loop briefly.
             camRef.current?.talk();
-            await new Promise((resolve) => setTimeout(resolve, 2800));
+            await new Promise<void>((resolve) => {
+              playResolveRef.current = resolve;
+              fallbackTimerRef.current = window.setTimeout(() => {
+                fallbackTimerRef.current = null;
+                resolve();
+              }, 2800);
+            });
           }
         } finally {
-          finishSpeaking();
+          if (gen === speakGenRef.current) {
+            playResolveRef.current = null;
+            finishSpeaking();
+          }
         }
       },
       stop() {
+        speakGenRef.current += 1;
+        clearPlaybackWaiters();
         finishSpeaking();
       },
     }));
