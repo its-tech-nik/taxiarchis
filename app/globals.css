@@ -225,6 +225,85 @@ body {
   background: #1c2430;
 }
 
+.arrived-btn {
+  position: absolute;
+  z-index: 500;
+  left: 50%;
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  appearance: none;
+  border: 0;
+  padding: 0.85rem 1.4rem;
+  border-radius: 999px;
+  background: var(--taxi);
+  color: var(--asphalt);
+  font-family: var(--font-display), Syne, sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.35);
+}
+
+.arrived-btn:disabled {
+  opacity: 0.75;
+  cursor: wait;
+}
+
+.arrived-btn:focus-visible {
+  outline: 3px solid var(--fog);
+  outline-offset: 3px;
+}
+
+.demo-badge {
+  position: absolute;
+  z-index: 500;
+  top: max(0.75rem, env(safe-area-inset-top));
+  left: 0.75rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: 999px;
+  background: rgb(18 16 14 / 0.82);
+  color: var(--taxi);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.start-screen__hint {
+  margin: 0;
+  color: rgb(201 187 166 / 0.75);
+  font-size: 0.85rem;
+}
+
+.start-screen__hint code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--fog);
+}
+
+.ended-screen {
+  min-height: 100dvh;
+  display: grid;
+  place-content: center;
+  gap: 0.75rem;
+  padding: 2rem;
+  background:
+    radial-gradient(80% 50% at 50% 0%, rgb(245 197 24 / 0.12), transparent),
+    var(--asphalt);
+  text-align: center;
+}
+
+.ended-screen__brand {
+  margin: 0;
+  font-family: var(--font-display), Syne, sans-serif;
+  font-size: clamp(2.8rem, 10vw, 5rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+.ended-screen__line {
+  margin: 0;
+  color: var(--fog-muted);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .avatar-stage {
     transition: none;
