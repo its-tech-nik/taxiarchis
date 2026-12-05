@@ -11,7 +11,7 @@ const FACES = [
 ] as const;
 
 type DriverRatingProps = {
-  /** Optional callback when the passenger submits a score (1–5). */
+  /** Optional callback when the passenger picks or changes a score (1–5). */
   onRate?: (score: number) => void;
 };
 
@@ -23,7 +23,6 @@ export function DriverRating({ onRate }: DriverRatingProps) {
   const picked = rating > 0 ? FACES[rating - 1] : null;
 
   function choose(score: number) {
-    if (rating) return;
     setRating(score);
     onRate?.(score);
   }
@@ -60,13 +59,8 @@ export function DriverRating({ onRate }: DriverRatingProps) {
               ]
                 .filter(Boolean)
                 .join(" ")}
-              disabled={Boolean(rating)}
-              onMouseEnter={() => {
-                if (!rating) setHovered(score);
-              }}
-              onFocus={() => {
-                if (!rating) setHovered(score);
-              }}
+              onMouseEnter={() => setHovered(score)}
+              onFocus={() => setHovered(score)}
               onClick={() => choose(score)}
             >
               <span aria-hidden="true">{face.emoji}</span>
