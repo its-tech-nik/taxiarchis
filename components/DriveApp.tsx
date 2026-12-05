@@ -17,7 +17,7 @@ import {
 } from "@/lib/demo-gps";
 import type { DestinationPick } from "@/lib/destination";
 import type { LatLng } from "@/lib/geo";
-import { haversineMeters } from "@/lib/geo";
+import { ATHENS_CENTER, haversineMeters } from "@/lib/geo";
 import { ARRIVAL_LINE } from "@/lib/persona";
 import {
   canUseMicrophone,
@@ -52,7 +52,13 @@ export function DriveApp() {
   const [trail, setTrail] = useState<LatLng[]>([]);
   const [driverSpeaking, setDriverSpeaking] = useState(false);
   const [demoMode, setDemoMode] = useState(false);
-  const [destination, setDestination] = useState<DestinationPick | null>(null);
+  const [pendingDestination, setPendingDestination] =
+    useState<DestinationPick | null>(null);
+  const [activeDestination, setActiveDestination] =
+    useState<DestinationPick | null>(null);
+  const [routePath, setRoutePath] = useState<LatLng[]>([]);
+  const [routing, setRouting] = useState(false);
+  const [routeError, setRouteError] = useState<string | null>(null);
 
   const streamRef = useRef<MediaStream | null>(null);
   const watchIdRef = useRef<number | null>(null);
@@ -452,6 +458,43 @@ export function DriveApp() {
     );
   }
 
+  const routeOrigin = position ?? ATHENS_CENTER;
+  const destinationPin =
+    pendingDestination?.position ?? activeDestination?.position ?? null;
+
+  async function handleDriveThere() {
+    if (!pendingDestination || routing) return;
+    setRouting(true);
+    setRouteError(null);
+
+    try {
+      const params = new URLSearchParams({
+        fromLat: String(routeOrigin.lat),
+        fromLng: String(routeOrigin.lng),
+        toLat: String(pendingDestination.position.lat),
+        toLng: String(pendingDestination.position.lng),
+      });
+      const res = await fetch(`/api/route?${params}`);
+      const data = (await res.json()) as {
+        path?: LatLng[];
+        error?: string;
+      };
+      if (!res.ok || !data.path?.length) {
+        throw new Error(data.error || "Could not build a route.");
+      }
+
+      setActiveDestination(pendingDestination);
+      setRoutePath(data.path);
+      setPendingDestination(null);
+    } catch (err) {
+      setRouteError(
+        err instanceof Error ? err.message : "Could not build a route.",
+      );
+    } finally {
+      setRouting(false);
+    }
+  }
+
   return (
     <div
       className={
@@ -464,13 +507,60 @@ export function DriveApp() {
         <DriveMap
           position={position}
           trail={trail}
-          destination={destination?.position ?? null}
+          destination={destinationPin}
+          routePath={routePath}
         />
         <div className="drive-chrome">
           <DestinationSearch
-            bias={position}
-            onPick={(place) => setDestination(place)}
+            bias={routeOrigin}
+            onPick={(place) => {
+              setPendingDestination(place);
+              setActiveDestination(null);
+              setRoutePath([]);
+              setRouteError(null);
+            }}
           />
+          {pendingDestination ? (
+            <div className="drive-there">
+              <p className="drive-there__label">
+                {pendingDestination.label}
+                {pendingDestination.secondary
+                  ? ` · ${pendingDestination.secondary}`
+                  : ""}
+              </p>
+              <div className="drive-there__actions">
+                <button
+                  type="button"
+                  className="drive-there__go"
+                  onClick={handleDriveThere}
+                  disabled={routing}
+                >
+                  {routing ? "Routing…" : "Drive there"}
+                </button>
+                <button
+                  type="button"
+                  className="drive-there__cancel"
+                  onClick={() => {
+                    setPendingDestination(null);
+                    setRouteError(null);
+                  }}
+                  disabled={routing}
+                >
+                  Cancel
+                </button>
+              </div>
+              {!position ? (
+                <p className="drive-there__note">
+                  No GPS yet — route starts from Athens center.
+                </p>
+              ) : null}
+              {routeError ? (
+                <p className="drive-there__error" role="alert">
+                  {routeError}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
           {demoMode ? <div className="demo-badge">Demo GPS</div> : null}
           <button
             type="button"

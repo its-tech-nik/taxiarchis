@@ -8,6 +8,7 @@ type DriveMapProps = {
   position: LatLng | null;
   trail?: LatLng[];
   destination?: LatLng | null;
+  routePath?: LatLng[];
   className?: string;
 };
 
@@ -15,16 +16,19 @@ export function DriveMap({
   position,
   trail = [],
   destination = null,
+  routePath = [],
   className,
 }: DriveMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<import("leaflet").Map | null>(null);
   const markerRef = useRef<import("leaflet").CircleMarker | null>(null);
   const destinationRef = useRef<import("leaflet").CircleMarker | null>(null);
-  const polylineRef = useRef<import("leaflet").Polyline | null>(null);
+  const trailRef = useRef<import("leaflet").Polyline | null>(null);
+  const routeRef = useRef<import("leaflet").Polyline | null>(null);
   const followRef = useRef(true);
   const positionRef = useRef(position);
   const [following, setFollowing] = useState(true);
+  const LRef = useRef<typeof import("leaflet") | null>(null);
 
   positionRef.current = position;
   followRef.current = following;
@@ -38,6 +42,7 @@ export function DriveMap({
     void (async () => {
       const L = await import("leaflet");
       if (cancelled || !containerRef.current || mapRef.current) return;
+      LRef.current = L;
 
       const center = positionRef.current ?? ATHENS_CENTER;
       const map = L.map(containerRef.current, {
@@ -70,10 +75,18 @@ export function DriveMap({
         fillOpacity: 1,
       });
 
-      polylineRef.current = L.polyline([], {
+      trailRef.current = L.polyline([], {
         color: "#f5c518",
         weight: 4,
         opacity: 0.85,
+        lineJoin: "round",
+        lineCap: "round",
+      }).addTo(map);
+
+      routeRef.current = L.polyline([], {
+        color: "#4aa3ff",
+        weight: 5,
+        opacity: 0.9,
         lineJoin: "round",
         lineCap: "round",
       }).addTo(map);
@@ -93,18 +106,20 @@ export function DriveMap({
       mapRef.current = null;
       markerRef.current = null;
       destinationRef.current = null;
-      polylineRef.current = null;
+      trailRef.current = null;
+      routeRef.current = null;
     };
   }, []);
 
   useEffect(() => {
     const map = mapRef.current;
     const marker = markerRef.current;
-    if (!map || !marker || !position) return;
+    if (!map || !marker) return;
 
-    const latLng: [number, number] = [position.lat, position.lng];
+    const here = position ?? ATHENS_CENTER;
+    const latLng: [number, number] = [here.lat, here.lng];
     marker.setLatLng(latLng);
-    if (followRef.current) {
+    if (followRef.current && position) {
       map.panTo(latLng, { animate: true, duration: 0.4 });
     }
   }, [position]);
@@ -112,7 +127,8 @@ export function DriveMap({
   useEffect(() => {
     const map = mapRef.current;
     const pin = destinationRef.current;
-    if (!map || !pin) return;
+    const L = LRef.current;
+    if (!map || !pin || !L) return;
 
     if (!destination) {
       if (map.hasLayer(pin)) map.removeLayer(pin);
@@ -124,16 +140,39 @@ export function DriveMap({
 
     followRef.current = false;
     setFollowing(false);
-    map.flyTo([destination.lat, destination.lng], Math.max(map.getZoom(), 15), {
-      duration: 0.8,
-    });
-  }, [destination]);
+
+    const origin = position ?? ATHENS_CENTER;
+    const bounds = L.latLngBounds(
+      [origin.lat, origin.lng],
+      [destination.lat, destination.lng],
+    );
+    map.fitBounds(bounds.pad(0.25), { animate: true, maxZoom: 15 });
+  }, [destination, position]);
 
   useEffect(() => {
-    const line = polylineRef.current;
+    const line = trailRef.current;
     if (!line) return;
     line.setLatLngs(trail.map((p) => [p.lat, p.lng] as [number, number]));
   }, [trail]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const line = routeRef.current;
+    const L = LRef.current;
+    if (!map || !line || !L) return;
+
+    const latLngs = routePath.map((p) => [p.lat, p.lng] as [number, number]);
+    line.setLatLngs(latLngs);
+
+    if (latLngs.length > 1) {
+      followRef.current = false;
+      setFollowing(false);
+      map.fitBounds(L.latLngBounds(latLngs).pad(0.2), {
+        animate: true,
+        maxZoom: 15,
+      });
+    }
+  }, [routePath]);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -154,11 +193,10 @@ export function DriveMap({
 
   function handleRecenter() {
     const map = mapRef.current;
-    const here = positionRef.current;
-    if (!map || !here) return;
+    const here = positionRef.current ?? ATHENS_CENTER;
     followRef.current = true;
     setFollowing(true);
-    map.panTo([here.lat, here.lng], { animate: true, duration: 0.45 });
+    map?.panTo([here.lat, here.lng], { animate: true, duration: 0.45 });
   }
 
   return (

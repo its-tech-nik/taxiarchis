@@ -603,6 +603,82 @@ body {
   line-height: 1.3;
 }
 
+.drive-there {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  top: calc(max(0.75rem, env(safe-area-inset-top)) + 6.6rem);
+  width: min(22rem, calc(100% - 1.5rem));
+  padding: 0.75rem 0.85rem;
+  border-radius: 1rem;
+  background: rgb(18 16 14 / 0.94);
+  border: 1px solid rgb(245 197 24 / 0.28);
+  box-shadow: 0 14px 34px rgb(0 0 0 / 0.4);
+}
+
+.drive-shell--with-driver .drive-there {
+  top: calc(max(0.75rem, env(safe-area-inset-top)) + 7.4rem);
+}
+
+.drive-there__label {
+  margin: 0 0 0.65rem;
+  font-size: 0.92rem;
+  line-height: 1.35;
+  color: var(--fog);
+}
+
+.drive-there__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.drive-there__go {
+  appearance: none;
+  border: 0;
+  padding: 0.65rem 1rem;
+  border-radius: 999px;
+  background: var(--taxi);
+  color: var(--asphalt);
+  font-family: var(--font-display), Syne, sans-serif;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.drive-there__go:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.drive-there__cancel {
+  appearance: none;
+  border: 1px solid rgb(239 230 214 / 0.28);
+  padding: 0.65rem 0.95rem;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fog);
+  font-family: var(--font-display), Syne, sans-serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.drive-there__note,
+.drive-there__error {
+  margin: 0.55rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.drive-there__note {
+  color: var(--fog-muted);
+}
+
+.drive-there__error {
+  color: var(--danger);
+}
+
 .demo-badge {
   position: absolute;
   z-index: 500;
