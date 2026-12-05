@@ -1,6 +1,7 @@
 import type { LatLng } from "@/lib/geo";
+import { ATHENS_CENTER, haversineMeters } from "@/lib/geo";
 
-/** Short Athens stroll used for desk demos (`?demo=1`). */
+/** Short Athens stroll used before a destination is chosen (`?demo=1`). */
 export const DEMO_ROUTE: LatLng[] = [
   { lat: 37.9755, lng: 23.7348 }, // Syntagma
   { lat: 37.9742, lng: 23.7321 },
@@ -19,11 +20,8 @@ function lerp(a: number, b: number, t: number) {
   return a + (b - a) * t;
 }
 
-export function interpolateRoute(
-  route: LatLng[],
-  progress: number,
-): LatLng {
-  if (route.length === 0) return { lat: 37.9838, lng: 23.7275 };
+export function interpolateRoute(route: LatLng[], progress: number): LatLng {
+  if (route.length === 0) return ATHENS_CENTER;
   if (route.length === 1) return route[0];
 
   const clamped = Math.min(Math.max(progress, 0), 1);
@@ -38,30 +36,105 @@ export function interpolateRoute(
   };
 }
 
+/** Cumulative distances along a polyline (meters), index-aligned with points. */
+export function routeCumulativeMeters(path: LatLng[]): number[] {
+  const out = [0];
+  for (let i = 1; i < path.length; i++) {
+    out.push(out[i - 1] + haversineMeters(path[i - 1], path[i]));
+  }
+  return out;
+}
+
+export function pointAlongRoute(
+  path: LatLng[],
+  cumulative: number[],
+  distanceMeters: number,
+): LatLng {
+  if (path.length === 0) return ATHENS_CENTER;
+  if (path.length === 1) return path[0];
+
+  const total = cumulative[cumulative.length - 1] || 0;
+  if (distanceMeters <= 0) return path[0];
+  if (distanceMeters >= total) return path[path.length - 1];
+
+  let i = 1;
+  while (i < cumulative.length && cumulative[i] < distanceMeters) i++;
+  const prev = path[i - 1];
+  const next = path[i];
+  const span = cumulative[i] - cumulative[i - 1] || 1;
+  const t = (distanceMeters - cumulative[i - 1]) / span;
+  return {
+    lat: lerp(prev.lat, next.lat, t),
+    lng: lerp(prev.lng, next.lng, t),
+  };
+}
+
 export type DemoGpsHandle = {
   stop: () => void;
 };
 
 /**
  * Emit simulated Athens GPS points roughly every `intervalMs`.
- * Loops the route so a long desk demo keeps moving.
+ * Used only until a destination route takes over.
  */
 export function startDemoGps(options: {
   onPoint: (point: LatLng) => void;
+  path?: LatLng[];
   intervalMs?: number;
   loopSeconds?: number;
 }): DemoGpsHandle {
+  const path = options.path?.length ? options.path : DEMO_ROUTE;
   const intervalMs = options.intervalMs ?? 1200;
   const loopSeconds = options.loopSeconds ?? 90;
   const started = performance.now();
 
-  const first = interpolateRoute(DEMO_ROUTE, 0);
-  options.onPoint(first);
+  options.onPoint(interpolateRoute(path, 0));
 
   const id = window.setInterval(() => {
     const elapsed = (performance.now() - started) / 1000;
     const progress = (elapsed % loopSeconds) / loopSeconds;
-    options.onPoint(interpolateRoute(DEMO_ROUTE, progress));
+    options.onPoint(interpolateRoute(path, progress));
+  }, intervalMs);
+
+  return {
+    stop() {
+      window.clearInterval(id);
+    },
+  };
+}
+
+/**
+ * Walk a driving path toward the destination by `stepMeters` each tick.
+ * Stops advancing at the end (does not loop).
+ */
+export function startRouteFollower(options: {
+  path: LatLng[];
+  onPoint: (point: LatLng) => void;
+  intervalMs?: number;
+  /** Distance advanced per tick. */
+  stepMeters?: number;
+}): DemoGpsHandle {
+  const path = options.path;
+  if (path.length === 0) {
+    options.onPoint(ATHENS_CENTER);
+    return { stop() {} };
+  }
+
+  const intervalMs = options.intervalMs ?? 900;
+  const stepMeters = options.stepMeters ?? 28;
+  const cumulative = routeCumulativeMeters(path);
+  const total = cumulative[cumulative.length - 1] || 0;
+  let traveled = 0;
+
+  options.onPoint(path[0]);
+
+  const id = window.setInterval(() => {
+    if (traveled >= total) {
+      options.onPoint(path[path.length - 1]);
+      return;
+    }
+    traveled = Math.min(total, traveled + stepMeters);
+    options.onPoint(pointAlongRoute(path, cumulative, traveled));
   }, intervalMs);
 
   return {

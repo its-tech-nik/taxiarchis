@@ -13,6 +13,7 @@ import { createAudioMeter } from "@/lib/audio-meter";
 import {
   isDemoModeFromSearch,
   startDemoGps,
+  startRouteFollower,
   type DemoGpsHandle,
 } from "@/lib/demo-gps";
 import type { DestinationPick } from "@/lib/destination";
@@ -62,6 +63,7 @@ export function DriveApp() {
 
   const streamRef = useRef<MediaStream | null>(null);
   const watchIdRef = useRef<number | null>(null);
+  const liveGpsRef = useRef(false);
   const demoRef = useRef<DemoGpsHandle | null>(null);
   const avatarRef = useRef<AvatarStageHandle>(null);
   const greetedRef = useRef(false);
@@ -131,8 +133,26 @@ export function DriveApp() {
       navigator.geolocation.clearWatch(watchIdRef.current);
       watchIdRef.current = null;
     }
+    liveGpsRef.current = false;
     demoRef.current?.stop();
     demoRef.current = null;
+  }
+
+  function stopSimulatedMotion() {
+    demoRef.current?.stop();
+    demoRef.current = null;
+  }
+
+  /** No live GPS → walk the planned path toward the destination. */
+  function followRouteIfSimulated(path: LatLng[]) {
+    if (liveGpsRef.current) return;
+    stopSimulatedMotion();
+    demoRef.current = startRouteFollower({
+      path,
+      onPoint: pushPoint,
+      intervalMs: 900,
+      stepMeters: 32,
+    });
   }
 
   function pushPoint(point: LatLng) {
@@ -372,6 +392,8 @@ export function DriveApp() {
         // LAN http://IP is not a secure context — mic APIs are missing. Demo GPS still runs.
         const stream = await requestMicrophoneOptional();
         streamRef.current = stream;
+        liveGpsRef.current = false;
+        // Idle wander until Drive there switches to the planned route.
         demoRef.current = startDemoGps({
           onPoint: pushPoint,
         });
@@ -384,6 +406,7 @@ export function DriveApp() {
         }
         const { stream, position: firstFix } = await requestDrivePermissions();
         streamRef.current = stream;
+        liveGpsRef.current = true;
         pushPoint({
           lat: firstFix.coords.latitude,
           lng: firstFix.coords.longitude,
@@ -486,6 +509,8 @@ export function DriveApp() {
       setActiveDestination(pendingDestination);
       setRoutePath(data.path);
       setPendingDestination(null);
+      // Desk / no-GPS: animate along the route. Live GPS keeps real position.
+      followRouteIfSimulated(data.path);
     } catch (err) {
       setRouteError(
         err instanceof Error ? err.message : "Could not build a route.",
@@ -518,6 +543,11 @@ export function DriveApp() {
               setActiveDestination(null);
               setRoutePath([]);
               setRouteError(null);
+              if (!liveGpsRef.current) {
+                stopSimulatedMotion();
+                // Park at the current fix (or Athens) until Drive there.
+                pushPoint(positionRef.current ?? ATHENS_CENTER);
+              }
             }}
           />
           {pendingDestination ? (
