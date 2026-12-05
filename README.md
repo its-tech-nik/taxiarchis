@@ -2,6 +2,8 @@
 
 Taxiarchis is a host-only Greek taxi co-driver web app that turns nearby low-star store reviews into first-person spoken stories with a Commit-2026-style talking avatar.
 
+Product story and locked decisions: [docs/PRODUCT.md](docs/PRODUCT.md).
+
 ## Infra
 
 ```mermaid
