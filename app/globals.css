@@ -53,10 +53,10 @@ body {
   position: absolute;
   inset: 0;
   z-index: 0;
-  background:
-    center / cover no-repeat url("/img/ride.jpg");
-  transform: scale(1.04);
-  animation: start-drift 18s ease-in-out infinite alternate;
+  /* Landscape cabin art: keep the driver (right) in frame, not the phone crop. */
+  background: 78% 28% / cover no-repeat url("/img/ride.jpg");
+  transform: scale(1.02);
+  animation: start-drift 22s ease-in-out infinite alternate;
 }
 
 .start-screen__veil {
@@ -91,12 +91,14 @@ body {
 
 .start-screen__brand {
   margin: 0;
+  max-width: 100%;
   font-family: var(--font-display), Syne, sans-serif;
   font-weight: 800;
-  font-size: clamp(3.4rem, 14vw, 7.5rem);
+  /* Fit "Taxiarchis" inside padded viewport on narrow phones. */
+  font-size: clamp(2.4rem, calc((100vw - 3rem) / 6.6), 7.5rem);
   line-height: 0.9;
   letter-spacing: -0.04em;
-  text-wrap: balance;
+  overflow-wrap: anywhere;
   animation: brand-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -156,55 +158,267 @@ body {
   line-height: 1.4;
 }
 
+/* ——— Permission gate ——— */
+
+.permission-gate {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  display: grid;
+  place-items: end stretch;
+  overflow: hidden;
+  color: var(--fog);
+}
+
+.permission-gate__media {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: 78% 28% / cover no-repeat url("/img/ride.jpg");
+  filter: saturate(0.85);
+}
+
+.permission-gate__veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(
+      180deg,
+      rgb(18 16 14 / 0.35) 0%,
+      rgb(18 16 14 / 0.72) 48%,
+      rgb(18 16 14 / 0.96) 100%
+    );
+}
+
+.permission-gate__panel {
+  position: relative;
+  z-index: 2;
+  width: min(28rem, 100%);
+  margin: 0 auto 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: clamp(1.5rem, 4vw, 2.75rem);
+  padding-bottom: max(2.25rem, env(safe-area-inset-bottom));
+  animation: brand-in 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.permission-gate__brand {
+  margin: 0;
+  font-family: var(--font-display), Syne, sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--taxi);
+}
+
+.permission-gate__title {
+  margin: 0;
+  font-family: var(--font-display), Syne, sans-serif;
+  font-size: clamp(2rem, 7vw, 2.75rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.permission-gate__line {
+  margin: 0;
+  max-width: 24rem;
+  color: var(--fog-muted);
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+
+.permission-gate__list {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.permission-gate__item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.85rem;
+  align-items: center;
+  padding: 0.85rem 1rem;
+  border: 1px solid rgb(245 197 24 / 0.22);
+  background: rgb(42 33 24 / 0.72);
+}
+
+.permission-gate__item.is-demo {
+  border-color: rgb(245 197 24 / 0.4);
+}
+
+.permission-gate__icon {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  color: var(--taxi);
+  background: rgb(18 16 14 / 0.55);
+}
+
+.permission-gate__item strong {
+  display: block;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.permission-gate__detail {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--fog-muted);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.permission-gate__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 0.35rem;
+}
+
+.permission-gate__allow {
+  appearance: none;
+  border: 0;
+  padding: 0.9rem 1.45rem;
+  border-radius: 999px;
+  background: var(--taxi);
+  color: var(--asphalt);
+  font-family: var(--font-display), Syne, sans-serif;
+  font-size: 1.02rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.permission-gate__allow:hover:not(:disabled) {
+  background: #ffd34a;
+}
+
+.permission-gate__allow:disabled {
+  opacity: 0.72;
+  cursor: wait;
+}
+
+.permission-gate__allow:focus-visible,
+.permission-gate__back:focus-visible {
+  outline: 3px solid var(--fog);
+  outline-offset: 3px;
+}
+
+.permission-gate__back {
+  appearance: none;
+  border: 1px solid rgb(239 230 214 / 0.28);
+  padding: 0.9rem 1.2rem;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fog);
+  font-family: var(--font-display), Syne, sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.permission-gate__back:hover:not(:disabled) {
+  border-color: var(--fog);
+}
+
+.permission-gate__back:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.permission-gate__error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.permission-gate__note {
+  margin: 0;
+  color: rgb(201 187 166 / 0.7);
+  font-size: 0.82rem;
+  line-height: 1.4;
+  max-width: 24rem;
+}
+
 /* ——— Drive shell / map / avatar layout ——— */
 
 .drive-shell {
   position: relative;
-  display: flex;
-  flex-direction: column;
   height: 100dvh;
   width: 100%;
   overflow: hidden;
   background: var(--asphalt);
 }
 
+/* Map is always full-bleed; avatar overlays the bottom while speaking. */
 .drive-map-slot {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 0;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   width: 100%;
-}
-
-.drive-shell--speaking .drive-map-slot {
-  flex: 0 0 50%;
-}
-
-.drive-shell--map .avatar-stage {
-  flex: 0 0 0;
-  height: 0;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.drive-shell--speaking .avatar-stage {
-  flex: 0 0 50%;
-  height: 50%;
-  opacity: 1;
+  height: 100%;
 }
 
 .avatar-stage {
-  position: relative;
-  overflow: hidden;
-  background: #1a1410;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  /* ride.jpg is 1672×941 — keep that ratio so the driver isn't squashed. */
+  height: min(56dvh, calc(100vw * 941 / 1672));
+  /* Let the head sit above the diagonal into the map. */
+  overflow: visible;
+  background: transparent;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(28%);
   transition:
-    flex-basis 220ms ease,
-    height 220ms ease,
-    opacity 180ms ease;
+    opacity 480ms ease,
+    transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.avatar-stage.is-visible {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 .avatar-stage__frame {
   position: absolute;
-  inset: 0;
+  bottom: 0;
+  left: 50%;
+  translate: -50% 0;
+  height: 100%;
+  width: auto;
+  aspect-ratio: 1672 / 941;
+  max-width: 100%;
+  overflow: visible;
+}
+
+/*
+ * Same Commit-2026 art (ride.jpg + video). Clip keeps the cabin wedge, but the
+ * right edge sits high enough that Kostas' head clears the diagonal over the map.
+ */
+.avatar-stage .driver-layer {
+  background-size: 100% 100%;
+  background-position: center;
+  clip-path: polygon(0 90%, 55% 52%, 100% 22%, 100% 100%, 0 100%);
+}
+
+.avatar-stage .driver-video {
+  object-fit: fill;
+}
+
+.avatar-stage.is-active .driver-layer {
+  filter: drop-shadow(0 -18px 28px rgb(0 0 0 / 0.45));
 }
 
 .avatar-stage .avatar[hidden] {
@@ -219,15 +433,392 @@ body {
   white-space: nowrap;
 }
 
+.drive-map-wrap {
+  position: relative;
+  height: 100%;
+  width: 100%;
+}
+
 .drive-map {
   height: 100%;
   width: 100%;
   background: #1c2430;
 }
 
+.follow-btn {
+  position: absolute;
+  z-index: 500;
+  right: 0.75rem;
+  /* Sit under the destination search pill. */
+  top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.4rem);
+  appearance: none;
+  border: 0;
+  padding: 0.55rem 0.9rem;
+  border-radius: 999px;
+  background: rgb(18 16 14 / 0.88);
+  color: var(--taxi);
+  font-family: var(--font-display), Syne, sans-serif;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.35);
+}
+
+.drive-shell--demo-gps .follow-btn {
+  top: calc(max(0.75rem, env(safe-area-inset-top)) + 5.6rem);
+}
+
+.follow-btn:hover {
+  background: var(--cabin);
+}
+
+.follow-btn:focus-visible {
+  outline: 3px solid var(--fog);
+  outline-offset: 3px;
+}
+
+.drive-chrome {
+  position: absolute;
+  z-index: 550;
+  inset: 0;
+  pointer-events: none;
+}
+
+.drive-chrome > * {
+  pointer-events: auto;
+}
+
+.destination-search {
+  position: absolute;
+  top: max(0.75rem, env(safe-area-inset-top));
+  left: 50%;
+  translate: -50% 0;
+  width: min(22rem, calc(100% - 1.5rem));
+}
+
+.drive-shell--demo-gps .destination-search {
+  top: calc(max(0.75rem, env(safe-area-inset-top)) + 2.35rem);
+}
+
+.destination-search__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.destination-search__input {
+  width: 100%;
+  appearance: none;
+  border: 1px solid rgb(245 197 24 / 0.35);
+  border-radius: 999px;
+  padding: 0.7rem 1rem;
+  background: rgb(18 16 14 / 0.9);
+  color: var(--fog);
+  font-family: var(--font-body), "Source Sans 3", system-ui, sans-serif;
+  font-size: 0.98rem;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.35);
+}
+
+.destination-search__input::placeholder {
+  color: rgb(201 187 166 / 0.7);
+}
+
+.destination-search__input:focus {
+  outline: 2px solid var(--taxi);
+  outline-offset: 2px;
+}
+
+.destination-search__status {
+  position: absolute;
+  right: 0.9rem;
+  top: 50%;
+  translate: 0 -50%;
+  font-size: 0.75rem;
+  color: var(--fog-muted);
+  pointer-events: none;
+}
+
+.destination-search__list {
+  list-style: none;
+  margin: 0.4rem 0 0;
+  padding: 0.35rem;
+  border-radius: 1rem;
+  background: rgb(18 16 14 / 0.94);
+  border: 1px solid rgb(245 197 24 / 0.22);
+  box-shadow: 0 14px 34px rgb(0 0 0 / 0.4);
+  max-height: min(40dvh, 18rem);
+  overflow: auto;
+}
+
+.destination-search__option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  width: 100%;
+  appearance: none;
+  border: 0;
+  border-radius: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  background: transparent;
+  color: var(--fog);
+  text-align: left;
+  cursor: pointer;
+}
+
+.destination-search__option.is-active,
+.destination-search__option:hover {
+  background: rgb(245 197 24 / 0.12);
+}
+
+.destination-search__primary {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.destination-search__secondary {
+  color: var(--fog-muted);
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+
+.drive-there {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.55rem);
+  width: min(22rem, calc(100% - 1.5rem));
+  padding: 0.75rem 0.85rem;
+  border-radius: 1rem;
+  background: rgb(18 16 14 / 0.94);
+  border: 1px solid rgb(245 197 24 / 0.28);
+  box-shadow: 0 14px 34px rgb(0 0 0 / 0.4);
+}
+
+.drive-shell--demo-gps .drive-there {
+  top: calc(max(0.75rem, env(safe-area-inset-top)) + 5.9rem);
+}
+
+.drive-there__label {
+  margin: 0 0 0.65rem;
+  font-size: 0.92rem;
+  line-height: 1.35;
+  color: var(--fog);
+}
+
+.drive-there__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.drive-there__go {
+  appearance: none;
+  border: 0;
+  padding: 0.65rem 1rem;
+  border-radius: 999px;
+  background: var(--taxi);
+  color: var(--asphalt);
+  font-family: var(--font-display), Syne, sans-serif;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.drive-there__go:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.drive-there__cancel {
+  appearance: none;
+  border: 1px solid rgb(239 230 214 / 0.28);
+  padding: 0.65rem 0.95rem;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fog);
+  font-family: var(--font-display), Syne, sans-serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.drive-there__note,
+.drive-there__error {
+  margin: 0.55rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.drive-there__note {
+  color: var(--fog-muted);
+}
+
+.drive-there__error {
+  color: var(--danger);
+}
+
+.demo-badge {
+  position: absolute;
+  z-index: 560;
+  top: max(0.75rem, env(safe-area-inset-top));
+  left: 50%;
+  translate: -50% 0;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  background: rgb(18 16 14 / 0.88);
+  color: var(--taxi);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.3);
+  pointer-events: none;
+}
+
+.start-screen__hint {
+  margin: 0;
+  color: rgb(201 187 166 / 0.75);
+  font-size: 0.85rem;
+}
+
+.start-screen__hint code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--fog);
+}
+
+.ended-screen {
+  min-height: 100dvh;
+  display: grid;
+  place-content: center;
+  gap: 0.75rem;
+  padding: 2rem;
+  background:
+    radial-gradient(80% 50% at 50% 0%, rgb(245 197 24 / 0.12), transparent),
+    var(--asphalt);
+  text-align: center;
+}
+
+.ended-screen__brand {
+  margin: 0;
+  font-family: var(--font-display), Syne, sans-serif;
+  font-size: clamp(2.8rem, 10vw, 5rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+.ended-screen__line {
+  margin: 0;
+  color: var(--fog-muted);
+}
+
+.ended-screen__thanks {
+  appearance: none;
+  border: 0;
+  margin-top: 0.85rem;
+  padding: 0.95rem 1.6rem;
+  border-radius: 999px;
+  background: var(--taxi);
+  color: var(--asphalt);
+  font-family: var(--font-display), Syne, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition:
+    transform 160ms ease,
+    background 160ms ease;
+}
+
+.ended-screen__thanks:hover {
+  background: #ffd34a;
+  transform: translateY(-1px);
+}
+
+.ended-screen__thanks:active {
+  transform: translateY(1px);
+}
+
+.ended-screen__thanks:focus-visible {
+  outline: 3px solid var(--fog);
+  outline-offset: 3px;
+}
+
+.driver-rating {
+  display: grid;
+  gap: 0.65rem;
+  justify-items: center;
+  margin-top: 0.5rem;
+}
+
+.driver-rating__prompt {
+  margin: 0;
+  max-width: 22rem;
+  color: var(--fog);
+  font-size: 1.05rem;
+}
+
+.driver-rating__faces {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.driver-rating__face {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  font-size: clamp(2rem, 8vw, 2.7rem);
+  line-height: 1;
+  padding: 0.2rem 0.25rem;
+  cursor: pointer;
+  opacity: 0.72;
+  filter: grayscale(0.35);
+  transition:
+    transform 120ms ease,
+    opacity 120ms ease,
+    filter 120ms ease;
+}
+
+.driver-rating__face.is-active {
+  opacity: 1;
+  filter: none;
+  transform: translateY(-3px) scale(1.12);
+}
+
+.driver-rating__face.is-dimmed {
+  opacity: 0.35;
+  filter: grayscale(0.7);
+}
+
+.driver-rating__face:hover:not(:disabled),
+.driver-rating__face:focus-visible:not(:disabled) {
+  opacity: 1;
+  filter: none;
+}
+
+.driver-rating__face:focus-visible {
+  outline: 2px solid var(--taxi);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+.driver-rating__face:disabled {
+  cursor: default;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .avatar-stage {
     transition: none;
+  }
+
+  .avatar-stage:not(.is-visible) {
+    transform: none;
+    opacity: 0;
+  }
+
+  .avatar-stage.is-visible {
+    transform: none;
   }
 }
 
@@ -254,10 +845,43 @@ body {
 
 @keyframes start-drift {
   from {
-    transform: scale(1.04) translate3d(0, 0, 0);
+    transform: scale(1.02) translate3d(0, 0, 0);
   }
   to {
-    transform: scale(1.1) translate3d(-1.5%, -1%, 0);
+    transform: scale(1.05) translate3d(-0.6%, -0.4%, 0);
+  }
+}
+
+/* Portrait / phone: lock framing on the driver; avoid cover-zoom into the phone hand. */
+@media (max-width: 720px), (max-aspect-ratio: 10/16) {
+  .start-screen__media,
+  .permission-gate__media {
+    background-position: 86% 18%;
+    background-size: cover;
+    transform: none;
+    animation: none;
+  }
+
+  .start-screen__veil {
+    background:
+      linear-gradient(
+        180deg,
+        rgb(18 16 14 / 0.2) 0%,
+        rgb(18 16 14 / 0.42) 38%,
+        rgb(18 16 14 / 0.94) 100%
+      ),
+      radial-gradient(
+        90% 55% at 78% 18%,
+        rgb(245 197 24 / 0.16),
+        transparent 58%
+      );
+  }
+
+  .start-screen__copy {
+    width: 100%;
+    max-width: none;
+    padding-inline: max(1.25rem, env(safe-area-inset-left))
+      max(1.25rem, env(safe-area-inset-right));
   }
 }
 

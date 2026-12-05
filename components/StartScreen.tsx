@@ -3,10 +3,11 @@
 type StartScreenProps = {
   busy: boolean;
   error: string | null;
+  demo?: boolean;
   onStart: () => void;
 };
 
-export function StartScreen({ busy, error, onStart }: StartScreenProps) {
+export function StartScreen({ busy, error, demo, onStart }: StartScreenProps) {
   return (
     <section className="start-screen" aria-labelledby="brand">
       <div className="start-screen__media" aria-hidden="true" />
@@ -17,7 +18,9 @@ export function StartScreen({ busy, error, onStart }: StartScreenProps) {
           Taxiarchis
         </h1>
         <p className="start-screen__line">
-          Your cocky Greek co-driver. Tap once — mic, location, map.
+          {demo
+            ? "Demo mode: fake Athens GPS, real mic. Tap to continue."
+            : "Your cocky Greek co-driver. Tap Start drive, then allow mic and location."}
         </p>
         <button
           type="button"
@@ -25,11 +28,16 @@ export function StartScreen({ busy, error, onStart }: StartScreenProps) {
           onClick={onStart}
           disabled={busy}
         >
-          {busy ? "Starting…" : "Start drive"}
+          Start drive
         </button>
         {error ? (
           <p className="start-screen__error" role="alert">
             {error}
+          </p>
+        ) : null}
+        {!demo ? (
+          <p className="start-screen__hint">
+            Desk demo? Open with <code>?demo=1</code>
           </p>
         ) : null}
       </div>

@@ -30,6 +30,25 @@ pnpm dev
 
 One install: `pnpm install`. One run: `pnpm dev`.
 
+### Phone / LAN (HTTPS + mic)
+
+Browsers block the microphone on plain `http://192.168.x.x`. Use local HTTPS instead:
+
+```bash
+# requires mkcert (e.g. pacman -S mkcert / brew install mkcert)
+pnpm dev:https
+```
+
+Then open `https://<your-lan-ip>:3000/?demo=1` on the phone (same Wi‑Fi).
+
+**Trust the cert on the phone once** (otherwise Chrome will warn / block):
+
+1. On the PC, copy the CA file printed by `pnpm dev:https` (`mkcert -CAROOT` → `rootCA.pem`).
+2. **Android:** transfer the file → Settings → Security → Install a certificate → CA certificate.
+3. **iOS:** AirDrop/email the `.pem` → install the profile → Settings → General → About → Certificate Trust Settings → enable Full Trust.
+
+Desktop-only: `pnpm dev` on `http://localhost:3000` is already a secure context.
+
 ## Environment variable names
 
 Teammates need these names (values in Vercel / Neon / local `.env.local` only):
