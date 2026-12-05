@@ -53,10 +53,10 @@ body {
   position: absolute;
   inset: 0;
   z-index: 0;
-  background:
-    center / cover no-repeat url("/img/ride.jpg");
-  transform: scale(1.04);
-  animation: start-drift 18s ease-in-out infinite alternate;
+  /* Landscape cabin art: keep the driver (right) in frame, not the phone crop. */
+  background: 78% 28% / cover no-repeat url("/img/ride.jpg");
+  transform: scale(1.02);
+  animation: start-drift 22s ease-in-out infinite alternate;
 }
 
 .start-screen__veil {
@@ -91,12 +91,14 @@ body {
 
 .start-screen__brand {
   margin: 0;
+  max-width: 100%;
   font-family: var(--font-display), Syne, sans-serif;
   font-weight: 800;
-  font-size: clamp(3.4rem, 14vw, 7.5rem);
+  /* Fit "Taxiarchis" inside padded viewport on narrow phones. */
+  font-size: clamp(2.4rem, calc((100vw - 3rem) / 6.6), 7.5rem);
   line-height: 0.9;
   letter-spacing: -0.04em;
-  text-wrap: balance;
+  overflow-wrap: anywhere;
   animation: brand-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -172,7 +174,7 @@ body {
   position: absolute;
   inset: 0;
   z-index: 0;
-  background: center / cover no-repeat url("/img/ride.jpg");
+  background: 78% 28% / cover no-repeat url("/img/ride.jpg");
   filter: saturate(0.85);
 }
 
@@ -523,10 +525,43 @@ body {
 
 @keyframes start-drift {
   from {
-    transform: scale(1.04) translate3d(0, 0, 0);
+    transform: scale(1.02) translate3d(0, 0, 0);
   }
   to {
-    transform: scale(1.1) translate3d(-1.5%, -1%, 0);
+    transform: scale(1.05) translate3d(-0.6%, -0.4%, 0);
+  }
+}
+
+/* Portrait / phone: lock framing on the driver; avoid cover-zoom into the phone hand. */
+@media (max-width: 720px), (max-aspect-ratio: 10/16) {
+  .start-screen__media,
+  .permission-gate__media {
+    background-position: 86% 18%;
+    background-size: cover;
+    transform: none;
+    animation: none;
+  }
+
+  .start-screen__veil {
+    background:
+      linear-gradient(
+        180deg,
+        rgb(18 16 14 / 0.2) 0%,
+        rgb(18 16 14 / 0.42) 38%,
+        rgb(18 16 14 / 0.94) 100%
+      ),
+      radial-gradient(
+        90% 55% at 78% 18%,
+        rgb(245 197 24 / 0.16),
+        transparent 58%
+      );
+  }
+
+  .start-screen__copy {
+    width: 100%;
+    max-width: none;
+    padding-inline: max(1.25rem, env(safe-area-inset-left))
+      max(1.25rem, env(safe-area-inset-right));
   }
 }
 
