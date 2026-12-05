@@ -58,6 +58,8 @@ export function DriveApp() {
   const [driverSpeaking, setDriverSpeaking] = useState(false);
   const [driverVisible, setDriverVisible] = useState(false);
   const [demoMode, setDemoMode] = useState(false);
+  /** True only when the browser is feeding a real geolocation watch. */
+  const [usingLiveGps, setUsingLiveGps] = useState(false);
   const [pendingDestination, setPendingDestination] =
     useState<DestinationPick | null>(null);
   const [activeDestination, setActiveDestination] =
@@ -156,6 +158,7 @@ export function DriveApp() {
       watchIdRef.current = null;
     }
     liveGpsRef.current = false;
+    setUsingLiveGps(false);
     demoRef.current?.stop();
     demoRef.current = null;
   }
@@ -469,6 +472,7 @@ export function DriveApp() {
         const stream = await requestMicrophoneOptional();
         streamRef.current = stream;
         liveGpsRef.current = false;
+        setUsingLiveGps(false);
         // Park at Athens until Drive there; no fake wander trail on start.
         setTrail([]);
         pushPoint(ATHENS_CENTER);
@@ -482,6 +486,7 @@ export function DriveApp() {
         const { stream, position: firstFix } = await requestDrivePermissions();
         streamRef.current = stream;
         liveGpsRef.current = true;
+        setUsingLiveGps(true);
         pushPoint({
           lat: firstFix.coords.latitude,
           lng: firstFix.coords.longitude,
@@ -533,6 +538,7 @@ export function DriveApp() {
     setRouteError(null);
     setFocusVehicleToken(0);
     setRideMood(0);
+    setUsingLiveGps(false);
     setDemoMode(isDemoModeFromSearch(window.location.search));
     setPhase("idle");
   }
@@ -618,13 +624,18 @@ export function DriveApp() {
     }
   }
 
+  const showDemoGpsBadge = !usingLiveGps;
+
   return (
     <div
-      className={
-        driverSpeaking
-          ? "drive-shell drive-shell--with-driver is-speaking"
-          : "drive-shell drive-shell--with-driver"
-      }
+      className={[
+        "drive-shell",
+        "drive-shell--with-driver",
+        showDemoGpsBadge ? "drive-shell--demo-gps" : "",
+        driverSpeaking ? "is-speaking" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
     >
       <div className="drive-map-slot">
         <DriveMap
@@ -635,6 +646,11 @@ export function DriveApp() {
           focusVehicleToken={focusVehicleToken}
         />
         <div className="drive-chrome">
+          {showDemoGpsBadge ? (
+            <div className="demo-badge" role="status">
+              Demo GPS
+            </div>
+          ) : null}
           <DestinationSearch
             bias={routeOrigin}
             onPick={(place) => {
@@ -691,7 +707,6 @@ export function DriveApp() {
               ) : null}
             </div>
           ) : null}
-          {demoMode ? <div className="demo-badge">Demo GPS</div> : null}
         </div>
       </div>
       <AvatarStage
