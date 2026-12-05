@@ -52,7 +52,7 @@ export function PermissionGate({
       <div className="permission-gate__veil" aria-hidden="true" />
 
       <div className="permission-gate__panel">
-        <p className="permission-gate__brand">Taxiarchis</p>
+        <p className="permission-gate__brand">Taxi-archis</p>
         <h2 id="permission-title" className="permission-gate__title">
           Before we roll
         </h2>

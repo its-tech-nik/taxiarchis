@@ -15,7 +15,7 @@ const sourceSans = Source_Sans_3({
 });
 
 export const metadata: Metadata = {
-  title: "Taxiarchis",
+  title: "Taxi-archis",
   description:
     "Host-only Greek taxi co-driver — nearby low-star stories, spoken in character.",
 };

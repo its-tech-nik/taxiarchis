@@ -15,7 +15,7 @@ export function StartScreen({ busy, error, demo, onStart }: StartScreenProps) {
 
       <div className="start-screen__copy">
         <h1 id="brand" className="start-screen__brand">
-          Taxiarchis
+          Taxi-archis
         </h1>
         <p className="start-screen__line">
           {demo

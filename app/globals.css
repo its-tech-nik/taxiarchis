@@ -94,7 +94,7 @@ body {
   max-width: 100%;
   font-family: var(--font-display), Syne, sans-serif;
   font-weight: 800;
-  /* Fit "Taxiarchis" inside padded viewport on narrow phones. */
+  /* Fit "Taxi-archis" inside padded viewport on narrow phones. */
   font-size: clamp(2.4rem, calc((100vw - 3rem) / 6.6), 7.5rem);
   line-height: 0.9;
   letter-spacing: -0.04em;

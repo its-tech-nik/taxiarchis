@@ -551,7 +551,7 @@ export function DriveApp() {
   if (phase === "ended") {
     return (
       <section className="ended-screen">
-        <h1 className="ended-screen__brand">Taxiarchis</h1>
+        <h1 className="ended-screen__brand">Taxi-archis</h1>
         <p className="ended-screen__line">Drive ended.</p>
         <DriverRating value={rideMood} onRate={setRideMood} />
         <button

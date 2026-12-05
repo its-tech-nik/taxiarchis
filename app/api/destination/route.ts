@@ -167,7 +167,7 @@ async function searchNominatim(
     const upstream = await fetch(url, {
       headers: {
         Accept: "application/json",
-        "User-Agent": "Taxiarchis/1.0 (local demo; destination search)",
+        "User-Agent": "Taxi-archis/1.0 (local demo; destination search)",
       },
       cache: "no-store",
       signal: AbortSignal.timeout(6_000),

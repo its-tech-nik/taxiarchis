@@ -58,8 +58,8 @@ export function DriverRating({ value, onRate }: DriverRatingProps) {
     <div className="driver-rating">
       <p className="driver-rating__prompt" id="driver-rating-label">
         {picked
-          ? `You rated Taxiarchis ${picked.emoji} — ${picked.label}.`
-          : "How was Taxiarchis this ride?"}
+          ? `You rated Taxi-archis ${picked.emoji} — ${picked.label}.`
+          : "How was Taxi-archis this ride?"}
       </p>
       <div
         className="driver-rating__faces"

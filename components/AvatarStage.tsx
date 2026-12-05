@@ -152,7 +152,7 @@ export const AvatarStage = forwardRef<AvatarStageHandle, AvatarStageProps>(
           className="avatar"
           id="kostas"
           role="img"
-          aria-label="Taxiarchis"
+          aria-label="Taxi-archis"
           hidden
         />
       </div>
