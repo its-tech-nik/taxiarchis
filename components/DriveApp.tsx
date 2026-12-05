@@ -520,6 +520,20 @@ export function DriveApp() {
     }
   }
 
+  function handleCancelRide() {
+    if (phaseRef.current !== "driving" && phaseRef.current !== "ending") {
+      return;
+    }
+    pendingArriveRef.current = false;
+    arrivingRef.current = false;
+    busyRef.current = false;
+    stopSimulatedMotion();
+    teardownSession();
+    setDriverSpeaking(false);
+    setDriverVisible(false);
+    setPhase("ended");
+  }
+
   function handleThankYou() {
     teardownSession();
     pendingArriveRef.current = false;
@@ -720,6 +734,13 @@ export function DriveApp() {
         visible={driverVisible}
         onSpeakingChange={setDriverSpeaking}
       />
+      <button
+        type="button"
+        className="cancel-ride"
+        onClick={handleCancelRide}
+      >
+        Cancel ride
+      </button>
     </div>
   );
 }
