@@ -1,5 +1,12 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import {
+  canUseMicrophone,
+  insecureOriginHint,
+  isInsecureLanOrigin,
+} from "@/lib/permissions";
+
 type PermissionGateProps = {
   demo: boolean;
   busy: boolean;
@@ -15,6 +22,16 @@ export function PermissionGate({
   onAllow,
   onBack,
 }: PermissionGateProps) {
+  const [insecureLan, setInsecureLan] = useState(false);
+  const [micOk, setMicOk] = useState(true);
+
+  useEffect(() => {
+    setInsecureLan(isInsecureLanOrigin());
+    setMicOk(canUseMicrophone());
+  }, []);
+
+  const demoWithoutMic = demo && !micOk;
+
   return (
     <section className="permission-gate" aria-labelledby="permission-title">
       <div className="permission-gate__media" aria-hidden="true" />
@@ -26,9 +43,11 @@ export function PermissionGate({
           Before we roll
         </h2>
         <p className="permission-gate__line">
-          {demo
-            ? "Demo GPS is on — only the mic is needed so he can hear you."
-            : "One tap here, then confirm mic and location when your browser asks."}
+          {demoWithoutMic
+            ? "Demo GPS will run, but this HTTP LAN URL blocks the microphone. Continue for map-only, or open via localhost / HTTPS for voice."
+            : demo
+              ? "Demo GPS is on — only the mic is needed so he can hear you."
+              : "One tap here, then confirm mic and location when your browser asks."}
         </p>
 
         <ul className="permission-gate__list">
@@ -75,9 +94,13 @@ export function PermissionGate({
             type="button"
             className="permission-gate__allow"
             onClick={onAllow}
-            disabled={busy}
+            disabled={busy || (!demo && !micOk)}
           >
-            {busy ? "Waiting for browser…" : "Allow access"}
+            {busy
+              ? "Waiting for browser…"
+              : demoWithoutMic
+                ? "Continue without mic"
+                : "Allow access"}
           </button>
           <button
             type="button"
@@ -92,6 +115,10 @@ export function PermissionGate({
         {error ? (
           <p className="permission-gate__error" role="alert">
             {error}
+          </p>
+        ) : insecureLan ? (
+          <p className="permission-gate__error" role="status">
+            {insecureOriginHint()}
           </p>
         ) : (
           <p className="permission-gate__note">

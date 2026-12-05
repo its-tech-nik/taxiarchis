@@ -3,13 +3,33 @@ export type DrivePermissions = {
   position: GeolocationPosition;
 };
 
+/** Mic/camera APIs only exist on HTTPS or localhost — not bare LAN IPs. */
+export function canUseMicrophone(): boolean {
+  return Boolean(navigator.mediaDevices?.getUserMedia);
+}
+
+export function isInsecureLanOrigin(): boolean {
+  if (typeof window === "undefined") return false;
+  if (window.isSecureContext) return false;
+  const host = window.location.hostname;
+  return host !== "localhost" && host !== "127.0.0.1" && host !== "[::1]";
+}
+
+export function insecureOriginHint(): string {
+  return (
+    "This page is on a plain HTTP LAN address, so the browser blocks the microphone. " +
+    "Use http://localhost:3000 on this machine, or open Chrome flags and add this origin under " +
+    "“Insecure origins treated as secure”, then reload."
+  );
+}
+
 /**
  * Request microphone + location together in one user gesture.
  * Call from the in-app PermissionGate confirm action (browser dialogs still appear).
  */
 export async function requestDrivePermissions(): Promise<DrivePermissions> {
-  if (!navigator.mediaDevices?.getUserMedia) {
-    throw new Error("Microphone is not available in this browser.");
+  if (!canUseMicrophone()) {
+    throw new Error(insecureOriginHint());
   }
   if (!navigator.geolocation) {
     throw new Error("Location is not available in this browser.");
@@ -32,9 +52,23 @@ export async function requestDrivePermissions(): Promise<DrivePermissions> {
   return { stream, position };
 }
 
+/** Demo path: mic when available; null on insecure LAN so the map trail still runs. */
+export async function requestMicrophoneOptional(): Promise<MediaStream | null> {
+  if (!canUseMicrophone()) return null;
+  return navigator.mediaDevices.getUserMedia({
+    audio: true,
+    video: false,
+  });
+}
+
 function isGeolocationError(
   error: unknown,
-): error is { code: number; PERMISSION_DENIED: number; POSITION_UNAVAILABLE: number; TIMEOUT: number } {
+): error is {
+  code: number;
+  PERMISSION_DENIED: number;
+  POSITION_UNAVAILABLE: number;
+  TIMEOUT: number;
+} {
   return (
     typeof error === "object" &&
     error !== null &&
@@ -57,6 +91,12 @@ export function permissionErrorMessage(error: unknown): string {
   }
   if (error instanceof DOMException && error.name === "NotAllowedError") {
     return "Microphone permission was denied. Allow the mic and try again.";
+  }
+  if (
+    error instanceof TypeError &&
+    /mediaDevices|getUserMedia/i.test(String(error.message))
+  ) {
+    return insecureOriginHint();
   }
   if (error instanceof Error && error.message) {
     return error.message;

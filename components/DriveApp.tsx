@@ -18,8 +18,12 @@ import type { LatLng } from "@/lib/geo";
 import { haversineMeters } from "@/lib/geo";
 import { ARRIVAL_LINE } from "@/lib/persona";
 import {
+  canUseMicrophone,
+  insecureOriginHint,
+  isInsecureLanOrigin,
   permissionErrorMessage,
   requestDrivePermissions,
+  requestMicrophoneOptional,
 } from "@/lib/permissions";
 
 type Phase =
@@ -261,7 +265,20 @@ export function DriveApp() {
 
   function startListeningLoop() {
     const stream = streamRef.current;
-    if (!stream) return;
+
+    // No mic (common on http://LAN-IP): still fire silence pulls on a timer.
+    if (!stream) {
+      const id = window.setInterval(() => {
+        if (
+          phaseRefIsDriving() &&
+          !driverSpeakingRef.current &&
+          !busyRef.current
+        ) {
+          void runSilencePull();
+        }
+      }, SILENCE_MS);
+      return () => window.clearInterval(id);
+    }
 
     const meter = createAudioMeter(stream);
     meterRef.current = meter;
@@ -343,15 +360,19 @@ export function DriveApp() {
 
     try {
       if (useDemo) {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          audio: true,
-          video: false,
-        });
+        // LAN http://IP is not a secure context — mic APIs are missing. Demo GPS still runs.
+        const stream = await requestMicrophoneOptional();
         streamRef.current = stream;
         demoRef.current = startDemoGps({
           onPoint: pushPoint,
         });
+        if (!stream && isInsecureLanOrigin()) {
+          // Continue without mic; PermissionGate already warned.
+        }
       } else {
+        if (!canUseMicrophone()) {
+          throw new Error(insecureOriginHint());
+        }
         const { stream, position: firstFix } = await requestDrivePermissions();
         streamRef.current = stream;
         pushPoint({
