@@ -37,11 +37,16 @@ For desk demos without a car: a **demo GPS override** (fake Athens / simulate dr
 Reuse the **Commit-2026** speaking-avatar setup, not a third-party lip-sync library:
 
 - ElevenLabs TTS `/with-timestamps` for alignment
-- Custom Greek mouth/emotion animation (`kostas.mjs`-style)
-- Muted talking video loop faded in with `talk()` / `hush()` (`driver-cam.mjs`-style)
-- Retarget art to Taxiarchis when ready; placeholder/Commit assets are fine for the first slice
+- Custom Greek mouth/emotion animation
+- Muted talking video loop faded in with `talk()` / `hush()`
 
-See the research thread summary and Commit-2026 files under `public/kostas.mjs`, `public/driver-cam.mjs`, and related assets in that repo.
+**Assets and reference code live in this repo** (copied from Commit-2026):
+
+- Docs: [AVATAR.md](./AVATAR.md)
+- Assets: `public/kostas.jpg`, `public/img/ride.jpg`, `public/img/driver-mask.png`, `public/video/kostas-ride.mp4`
+- Modules / CSS: `vendor/commit-2026-avatar/`
+
+Retarget art to Taxiarchis when ready; Commit assets are the first-slice default.
 
 ## Stack (what powers the story)
 
