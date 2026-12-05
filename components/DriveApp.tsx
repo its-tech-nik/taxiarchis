@@ -13,7 +13,6 @@ import { StartScreen } from "@/components/StartScreen";
 import { createAudioMeter } from "@/lib/audio-meter";
 import {
   isDemoModeFromSearch,
-  startDemoGps,
   startRouteFollower,
   type DemoGpsHandle,
 } from "@/lib/demo-gps";
@@ -462,14 +461,13 @@ export function DriveApp() {
 
     try {
       if (useDemo) {
-        // LAN http://IP is not a secure context — mic APIs are missing. Demo GPS still runs.
+        // LAN http://IP is not a secure context — mic APIs are missing.
         const stream = await requestMicrophoneOptional();
         streamRef.current = stream;
         liveGpsRef.current = false;
-        // Idle wander until Drive there switches to the planned route.
-        demoRef.current = startDemoGps({
-          onPoint: pushPoint,
-        });
+        // Park at Athens until Drive there; no fake wander trail on start.
+        setTrail([]);
+        pushPoint(ATHENS_CENTER);
         if (!stream && isInsecureLanOrigin()) {
           // Continue without mic; PermissionGate already warned.
         }
