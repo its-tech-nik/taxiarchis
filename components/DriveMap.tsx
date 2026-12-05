@@ -88,6 +88,23 @@ export function DriveMap({ position, trail = [], className }: DriveMapProps) {
     line.setLatLngs(trail.map((p) => [p.lat, p.lng] as [number, number]));
   }, [trail]);
 
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const syncSize = () => {
+      mapRef.current?.invalidateSize({ animate: false });
+    };
+
+    const observer = new ResizeObserver(() => {
+      syncSize();
+    });
+    observer.observe(el);
+    syncSize();
+
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <div
       ref={containerRef}
