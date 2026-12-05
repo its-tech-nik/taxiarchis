@@ -105,11 +105,13 @@ export function startDemoGps(options: {
 
 /**
  * Walk a driving path toward the destination by `stepMeters` each tick.
- * Stops advancing at the end (does not loop).
+ * Stops at the end (does not loop) and fires `onComplete` once.
  */
 export function startRouteFollower(options: {
   path: LatLng[];
   onPoint: (point: LatLng) => void;
+  /** Called once when the follower reaches the last point. */
+  onComplete?: () => void;
   intervalMs?: number;
   /** Distance advanced per tick. */
   stepMeters?: number;
@@ -117,6 +119,7 @@ export function startRouteFollower(options: {
   const path = options.path;
   if (path.length === 0) {
     options.onPoint(ATHENS_CENTER);
+    options.onComplete?.();
     return { stop() {} };
   }
 
@@ -125,20 +128,39 @@ export function startRouteFollower(options: {
   const cumulative = routeCumulativeMeters(path);
   const total = cumulative[cumulative.length - 1] || 0;
   let traveled = 0;
+  let done = false;
+  let id = 0;
+
+  function finish() {
+    if (done) return;
+    done = true;
+    window.clearInterval(id);
+    options.onPoint(path[path.length - 1]);
+    options.onComplete?.();
+  }
 
   options.onPoint(path[0]);
 
-  const id = window.setInterval(() => {
-    if (traveled >= total) {
-      options.onPoint(path[path.length - 1]);
-      return;
-    }
+  if (total <= 0) {
+    finish();
+    return {
+      stop() {
+        done = true;
+        window.clearInterval(id);
+      },
+    };
+  }
+
+  id = window.setInterval(() => {
+    if (done) return;
     traveled = Math.min(total, traveled + stepMeters);
     options.onPoint(pointAlongRoute(path, cumulative, traveled));
+    if (traveled >= total) finish();
   }, intervalMs);
 
   return {
     stop() {
+      done = true;
       window.clearInterval(id);
     },
   };

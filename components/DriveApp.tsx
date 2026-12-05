@@ -43,6 +43,7 @@ const GREETING =
 const SILENCE_MS = 6500;
 const PULL_COOLDOWN_MS = 25_000;
 const CACHE_RADIUS_M = 200;
+const ARRIVAL_RADIUS_M = 45;
 const VOICE_RMS = 0.035;
 const QUIET_RMS = 0.02;
 
@@ -85,6 +86,9 @@ export function DriveApp() {
   const voiceActiveRef = useRef(false);
   const discardRecordingRef = useRef(false);
   const meterRef = useRef<ReturnType<typeof createAudioMeter> | null>(null);
+  const activeDestinationRef = useRef<DestinationPick | null>(null);
+  const pendingArriveRef = useRef(false);
+  const arrivingRef = useRef(false);
 
   useEffect(() => {
     setDemoMode(isDemoModeFromSearch(window.location.search));
@@ -99,6 +103,7 @@ export function DriveApp() {
       setDriverVisible(true);
       return;
     }
+    flushPendingArrival();
     // Stay on screen briefly after he finishes, then slide/fade away.
     const hideTimer = window.setTimeout(() => {
       setDriverVisible(false);
@@ -109,6 +114,10 @@ export function DriveApp() {
   useEffect(() => {
     positionRef.current = position;
   }, [position]);
+
+  useEffect(() => {
+    activeDestinationRef.current = activeDestination;
+  }, [activeDestination]);
 
   useEffect(() => {
     return () => {
@@ -152,6 +161,43 @@ export function DriveApp() {
     demoRef.current = null;
   }
 
+  function flushPendingArrival() {
+    if (!pendingArriveRef.current) return;
+    if (busyRef.current || driverSpeakingRef.current) return;
+    requestArrival();
+  }
+
+  /** End of route / Arrived: final remarks, then tear down the ride. */
+  function requestArrival() {
+    if (arrivingRef.current) return;
+    if (phaseRef.current !== "driving") return;
+
+    stopSimulatedMotion();
+
+    if (busyRef.current || driverSpeakingRef.current) {
+      pendingArriveRef.current = true;
+      return;
+    }
+
+    void runArrival();
+  }
+
+  async function runArrival() {
+    if (arrivingRef.current || phaseRef.current !== "driving") return;
+    arrivingRef.current = true;
+    pendingArriveRef.current = false;
+    setPhase("ending");
+    busyRef.current = true;
+    try {
+      await avatarRef.current?.speak(ARRIVAL_LINE);
+    } finally {
+      teardownSession();
+      busyRef.current = false;
+      setDriverSpeaking(false);
+      setPhase("ended");
+    }
+  }
+
   /** No live GPS → walk the planned path toward the destination. */
   function followRouteIfSimulated(path: LatLng[]) {
     if (liveGpsRef.current) return;
@@ -159,9 +205,20 @@ export function DriveApp() {
     demoRef.current = startRouteFollower({
       path,
       onPoint: pushPoint,
+      onComplete: () => {
+        requestArrival();
+      },
       intervalMs: 900,
       stepMeters: 32,
     });
+  }
+
+  function maybeArriveNearDestination(point: LatLng) {
+    const dest = activeDestinationRef.current;
+    if (!dest) return;
+    if (haversineMeters(point, dest.position) <= ARRIVAL_RADIUS_M) {
+      requestArrival();
+    }
   }
 
   function pushPoint(point: LatLng) {
@@ -171,6 +228,8 @@ export function DriveApp() {
       if (last && haversineMeters(last, point) < 2) return prev;
       return [...prev, point];
     });
+    // Live GPS: finish when we get close to the pin (demo follower uses onComplete).
+    if (liveGpsRef.current) maybeArriveNearDestination(point);
   }
 
   async function speakLine(text: string) {
@@ -179,6 +238,7 @@ export function DriveApp() {
       await avatarRef.current?.speak(text);
     } finally {
       busyRef.current = false;
+      flushPendingArrival();
     }
   }
 
@@ -243,6 +303,7 @@ export function DriveApp() {
     } finally {
       busyRef.current = false;
       quietSinceRef.current = null;
+      flushPendingArrival();
     }
   }
 
@@ -271,6 +332,7 @@ export function DriveApp() {
     } finally {
       busyRef.current = false;
       quietSinceRef.current = null;
+      flushPendingArrival();
     }
   }
 
@@ -361,6 +423,7 @@ export function DriveApp() {
   const phaseRef = useRef<Phase>("idle");
   useEffect(() => {
     phaseRef.current = phase;
+    if (phase === "driving") flushPendingArrival();
   }, [phase]);
 
   function phaseRefIsDriving() {
@@ -444,18 +507,8 @@ export function DriveApp() {
     }
   }
 
-  async function handleArrived() {
-    if (phase !== "driving" || busyRef.current) return;
-    setPhase("ending");
-    busyRef.current = true;
-    try {
-      await avatarRef.current?.speak(ARRIVAL_LINE);
-    } finally {
-      teardownSession();
-      busyRef.current = false;
-      setDriverSpeaking(false);
-      setPhase("ended");
-    }
+  function handleArrived() {
+    requestArrival();
   }
 
   if (phase === "ended") {
@@ -551,6 +604,7 @@ export function DriveApp() {
           <DestinationSearch
             bias={routeOrigin}
             onPick={(place) => {
+              pendingArriveRef.current = false;
               setPendingDestination(place);
               setActiveDestination(null);
               setRoutePath([]);
