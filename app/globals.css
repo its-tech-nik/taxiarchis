@@ -738,6 +738,63 @@ body {
   color: var(--fog-muted);
 }
 
+.ended-screen__hint {
+  margin: 0.5rem 0 0;
+  color: rgb(201 187 166 / 0.65);
+  font-size: 0.85rem;
+}
+
+.driver-rating {
+  display: grid;
+  gap: 0.65rem;
+  justify-items: center;
+  margin-top: 0.5rem;
+}
+
+.driver-rating__prompt {
+  margin: 0;
+  max-width: 22rem;
+  color: var(--fog);
+  font-size: 1.05rem;
+}
+
+.driver-rating__stars {
+  display: flex;
+  gap: 0.2rem;
+}
+
+.driver-rating__star {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: rgb(201 187 166 / 0.35);
+  font-size: clamp(2rem, 8vw, 2.6rem);
+  line-height: 1;
+  padding: 0.15rem 0.2rem;
+  cursor: pointer;
+  transition: color 120ms ease, transform 120ms ease;
+}
+
+.driver-rating__star.is-filled {
+  color: var(--taxi);
+  text-shadow: 0 0 18px rgb(245 197 24 / 0.35);
+}
+
+.driver-rating__star:hover:not(:disabled),
+.driver-rating__star:focus-visible:not(:disabled) {
+  transform: translateY(-2px) scale(1.06);
+}
+
+.driver-rating__star:focus-visible {
+  outline: 2px solid var(--taxi);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.driver-rating__star:disabled {
+  cursor: default;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .avatar-stage {
     transition: none;

@@ -7,6 +7,7 @@ import {
 } from "@/components/AvatarStage";
 import { DestinationSearch } from "@/components/DestinationSearch";
 import { DriveMap } from "@/components/DriveMap";
+import { DriverRating } from "@/components/DriverRating";
 import { PermissionGate } from "@/components/PermissionGate";
 import { StartScreen } from "@/components/StartScreen";
 import { createAudioMeter } from "@/lib/audio-meter";
@@ -515,7 +516,9 @@ export function DriveApp() {
     return (
       <section className="ended-screen">
         <h1 className="ended-screen__brand">Taxiarchis</h1>
-        <p className="ended-screen__line">Drive ended. Refresh to go again.</p>
+        <p className="ended-screen__line">Drive ended.</p>
+        <DriverRating />
+        <p className="ended-screen__hint">Refresh to go again.</p>
       </section>
     );
   }
