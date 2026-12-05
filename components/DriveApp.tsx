@@ -506,8 +506,30 @@ export function DriveApp() {
     }
   }
 
-  function handleArrived() {
-    requestArrival();
+  function handleThankYou() {
+    teardownSession();
+    pendingArriveRef.current = false;
+    arrivingRef.current = false;
+    greetedRef.current = false;
+    busyRef.current = false;
+    lastPullAtRef.current = 0;
+    lastPullPosRef.current = null;
+    lastWorstRef.current = null;
+    quietSinceRef.current = null;
+    voiceActiveRef.current = false;
+    setError(null);
+    setPosition(null);
+    setTrail([]);
+    setDriverSpeaking(false);
+    setDriverVisible(false);
+    setPendingDestination(null);
+    setActiveDestination(null);
+    setRoutePath([]);
+    setRouting(false);
+    setRouteError(null);
+    setFocusVehicleToken(0);
+    setDemoMode(isDemoModeFromSearch(window.location.search));
+    setPhase("idle");
   }
 
   if (phase === "ended") {
@@ -516,7 +538,13 @@ export function DriveApp() {
         <h1 className="ended-screen__brand">Taxiarchis</h1>
         <p className="ended-screen__line">Drive ended.</p>
         <DriverRating />
-        <p className="ended-screen__hint">Refresh to go again.</p>
+        <button
+          type="button"
+          className="ended-screen__thanks"
+          onClick={handleThankYou}
+        >
+          Thank you
+        </button>
       </section>
     );
   }
@@ -659,14 +687,6 @@ export function DriveApp() {
             </div>
           ) : null}
           {demoMode ? <div className="demo-badge">Demo GPS</div> : null}
-          <button
-            type="button"
-            className="arrived-btn"
-            onClick={handleArrived}
-            disabled={phase === "ending"}
-          >
-            {phase === "ending" ? "Wrapping up…" : "Arrived"}
-          </button>
         </div>
       </div>
       <AvatarStage
