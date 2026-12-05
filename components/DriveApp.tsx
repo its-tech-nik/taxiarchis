@@ -60,6 +60,7 @@ export function DriveApp() {
   const [routePath, setRoutePath] = useState<LatLng[]>([]);
   const [routing, setRouting] = useState(false);
   const [routeError, setRouteError] = useState<string | null>(null);
+  const [focusVehicleToken, setFocusVehicleToken] = useState(0);
 
   const streamRef = useRef<MediaStream | null>(null);
   const watchIdRef = useRef<number | null>(null);
@@ -511,6 +512,8 @@ export function DriveApp() {
       setPendingDestination(null);
       // Desk / no-GPS: animate along the route. Live GPS keeps real position.
       followRouteIfSimulated(data.path);
+      // Zoom to the car and keep it centered until the user pans away.
+      setFocusVehicleToken((n) => n + 1);
     } catch (err) {
       setRouteError(
         err instanceof Error ? err.message : "Could not build a route.",
@@ -534,6 +537,7 @@ export function DriveApp() {
           trail={trail}
           destination={destinationPin}
           routePath={routePath}
+          focusVehicleToken={focusVehicleToken}
         />
         <div className="drive-chrome">
           <DestinationSearch

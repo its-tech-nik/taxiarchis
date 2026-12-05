@@ -4,11 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import type { LatLng } from "@/lib/geo";
 import { ATHENS_CENTER } from "@/lib/geo";
 
+const FOLLOW_ZOOM = 17;
+
 type DriveMapProps = {
   position: LatLng | null;
   trail?: LatLng[];
   destination?: LatLng | null;
   routePath?: LatLng[];
+  /** Bump to re-lock on the car and zoom it to center (e.g. after Drive there). */
+  focusVehicleToken?: number;
   className?: string;
 };
 
@@ -17,6 +21,7 @@ export function DriveMap({
   trail = [],
   destination = null,
   routePath = [],
+  focusVehicleToken = 0,
   className,
 }: DriveMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -119,11 +124,12 @@ export function DriveMap({
     const here = position ?? ATHENS_CENTER;
     const latLng: [number, number] = [here.lat, here.lng];
     marker.setLatLng(latLng);
-    if (followRef.current && position) {
-      map.panTo(latLng, { animate: true, duration: 0.4 });
+    if (followRef.current) {
+      map.panTo(latLng, { animate: true, duration: 0.35 });
     }
   }, [position]);
 
+  // Preview only: when a destination is picked, show both ends. Do not re-run on GPS ticks.
   useEffect(() => {
     const map = mapRef.current;
     const pin = destinationRef.current;
@@ -141,13 +147,13 @@ export function DriveMap({
     followRef.current = false;
     setFollowing(false);
 
-    const origin = position ?? ATHENS_CENTER;
+    const origin = positionRef.current ?? ATHENS_CENTER;
     const bounds = L.latLngBounds(
       [origin.lat, origin.lng],
       [destination.lat, destination.lng],
     );
     map.fitBounds(bounds.pad(0.25), { animate: true, maxZoom: 15 });
-  }, [destination, position]);
+  }, [destination]);
 
   useEffect(() => {
     const line = trailRef.current;
@@ -155,24 +161,24 @@ export function DriveMap({
     line.setLatLngs(trail.map((p) => [p.lat, p.lng] as [number, number]));
   }, [trail]);
 
+  // Draw the planned path without stealing camera focus.
   useEffect(() => {
-    const map = mapRef.current;
     const line = routeRef.current;
-    const L = LRef.current;
-    if (!map || !line || !L) return;
-
-    const latLngs = routePath.map((p) => [p.lat, p.lng] as [number, number]);
-    line.setLatLngs(latLngs);
-
-    if (latLngs.length > 1) {
-      followRef.current = false;
-      setFollowing(false);
-      map.fitBounds(L.latLngBounds(latLngs).pad(0.2), {
-        animate: true,
-        maxZoom: 15,
-      });
-    }
+    if (!line) return;
+    line.setLatLngs(routePath.map((p) => [p.lat, p.lng] as [number, number]));
   }, [routePath]);
+
+  // Drive there / Follow: lock on the car and zoom it to center.
+  useEffect(() => {
+    if (!focusVehicleToken) return;
+    const map = mapRef.current;
+    if (!map) return;
+
+    const here = positionRef.current ?? ATHENS_CENTER;
+    followRef.current = true;
+    setFollowing(true);
+    map.flyTo([here.lat, here.lng], FOLLOW_ZOOM, { duration: 0.75 });
+  }, [focusVehicleToken]);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -196,7 +202,7 @@ export function DriveMap({
     const here = positionRef.current ?? ATHENS_CENTER;
     followRef.current = true;
     setFollowing(true);
-    map?.panTo([here.lat, here.lng], { animate: true, duration: 0.45 });
+    map?.flyTo([here.lat, here.lng], FOLLOW_ZOOM, { duration: 0.55 });
   }
 
   return (
