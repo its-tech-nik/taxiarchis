@@ -2,8 +2,6 @@ import { NextResponse } from "next/server";
 import { ATHENS_CENTER } from "@/lib/geo";
 import type { DestinationSuggestion } from "@/lib/destination";
 
-export const dynamic = "force-dynamic";
-
 type PhotonFeature = {
   geometry?: { coordinates?: [number, number] };
   properties?: {
