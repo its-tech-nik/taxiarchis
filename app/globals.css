@@ -1,26 +1,222 @@
 @import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --asphalt: #12100e;
+  --taxi: #f5c518;
+  --taxi-deep: #c4920f;
+  --cabin: #2a2118;
+  --fog: #efe6d6;
+  --fog-muted: #c9bba6;
+  --danger: #ff6b4a;
+  --background: var(--asphalt);
+  --foreground: var(--fog);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-display);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  background: var(--asphalt);
+  color: var(--fog);
+  font-family: var(--font-body), "Source Sans 3", system-ui, sans-serif;
+}
+
+/* ——— Start screen ——— */
+
+.start-screen {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  display: grid;
+  place-items: end stretch;
+  overflow: hidden;
+  color: var(--fog);
+}
+
+.start-screen__media {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    center / cover no-repeat url("/img/ride.jpg");
+  transform: scale(1.04);
+  animation: start-drift 18s ease-in-out infinite alternate;
+}
+
+.start-screen__veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(
+      180deg,
+      rgb(18 16 14 / 0.25) 0%,
+      rgb(18 16 14 / 0.45) 42%,
+      rgb(18 16 14 / 0.92) 100%
+    ),
+    radial-gradient(
+      120% 70% at 70% 20%,
+      rgb(245 197 24 / 0.18),
+      transparent 55%
+    );
+}
+
+.start-screen__copy {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: clamp(1.5rem, 4vw, 3rem);
+  padding-bottom: max(2.5rem, env(safe-area-inset-bottom));
+  max-width: 40rem;
+}
+
+.start-screen__brand {
+  margin: 0;
+  font-family: var(--font-display), Syne, sans-serif;
+  font-weight: 800;
+  font-size: clamp(3.4rem, 14vw, 7.5rem);
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+  animation: brand-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.start-screen__line {
+  margin: 0;
+  max-width: 22rem;
+  font-size: clamp(1.05rem, 2.4vw, 1.25rem);
+  line-height: 1.45;
+  color: var(--fog-muted);
+  animation: brand-in 700ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+}
+
+.start-screen__cta {
+  appearance: none;
+  border: 0;
+  margin-top: 0.5rem;
+  padding: 0.95rem 1.6rem;
+  border-radius: 999px;
+  background: var(--taxi);
+  color: var(--asphalt);
+  font-family: var(--font-display), Syne, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition:
+    transform 160ms ease,
+    background 160ms ease,
+    opacity 160ms ease;
+  animation: brand-in 700ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
+}
+
+.start-screen__cta:hover:not(:disabled) {
+  background: #ffd34a;
+  transform: translateY(-1px);
+}
+
+.start-screen__cta:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.start-screen__cta:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.start-screen__cta:focus-visible {
+  outline: 3px solid var(--fog);
+  outline-offset: 3px;
+}
+
+.start-screen__error {
+  margin: 0;
+  max-width: 28rem;
+  color: var(--danger);
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+/* ——— Drive shell / map ——— */
+
+.drive-shell {
+  position: relative;
+  height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+  background: var(--asphalt);
+}
+
+.drive-map {
+  height: 100%;
+  width: 100%;
+  background: #1c2430;
+}
+
+.drive-map .leaflet-control-attribution {
+  background: rgb(18 16 14 / 0.7);
+  color: var(--fog-muted);
+  font-size: 10px;
+}
+
+.drive-map .leaflet-control-attribution a {
+  color: var(--taxi);
+}
+
+.drive-map .leaflet-bar a {
+  background: rgb(18 16 14 / 0.88);
+  color: var(--fog);
+  border-bottom-color: rgb(255 255 255 / 0.08);
+}
+
+.drive-map .leaflet-bar a:hover {
+  background: var(--cabin);
+  color: var(--taxi);
+}
+
+@keyframes start-drift {
+  from {
+    transform: scale(1.04) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.1) translate3d(-1.5%, -1%, 0);
+  }
+}
+
+@keyframes brand-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .start-screen__media,
+  .start-screen__brand,
+  .start-screen__line,
+  .start-screen__cta {
+    animation: none;
+  }
 }

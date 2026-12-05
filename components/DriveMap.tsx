@@ -1,0 +1,99 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import type { LatLng } from "@/lib/geo";
+import { ATHENS_CENTER } from "@/lib/geo";
+
+type DriveMapProps = {
+  position: LatLng | null;
+  trail?: LatLng[];
+  className?: string;
+};
+
+export function DriveMap({ position, trail = [], className }: DriveMapProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<import("leaflet").Map | null>(null);
+  const markerRef = useRef<import("leaflet").CircleMarker | null>(null);
+  const polylineRef = useRef<import("leaflet").Polyline | null>(null);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || mapRef.current) return;
+
+    let cancelled = false;
+
+    void (async () => {
+      const L = await import("leaflet");
+      if (cancelled || !containerRef.current || mapRef.current) return;
+
+      const center = position ?? ATHENS_CENTER;
+      const map = L.map(containerRef.current, {
+        zoomControl: false,
+        attributionControl: true,
+        preferCanvas: true,
+      }).setView([center.lat, center.lng], 16);
+
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution:
+          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+        maxZoom: 19,
+      }).addTo(map);
+
+      L.control.zoom({ position: "bottomright" }).addTo(map);
+
+      markerRef.current = L.circleMarker([center.lat, center.lng], {
+        radius: 8,
+        color: "#12100e",
+        weight: 2,
+        fillColor: "#f5c518",
+        fillOpacity: 1,
+      }).addTo(map);
+
+      polylineRef.current = L.polyline([], {
+        color: "#f5c518",
+        weight: 4,
+        opacity: 0.85,
+        lineJoin: "round",
+        lineCap: "round",
+      }).addTo(map);
+
+      mapRef.current = map;
+      requestAnimationFrame(() => map.invalidateSize());
+    })();
+
+    return () => {
+      cancelled = true;
+      mapRef.current?.remove();
+      mapRef.current = null;
+      markerRef.current = null;
+      polylineRef.current = null;
+    };
+    // Intentionally mount once; position/trail sync in the effect below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const marker = markerRef.current;
+    if (!map || !marker || !position) return;
+
+    const latLng: [number, number] = [position.lat, position.lng];
+    marker.setLatLng(latLng);
+    map.panTo(latLng, { animate: true, duration: 0.4 });
+  }, [position]);
+
+  useEffect(() => {
+    const line = polylineRef.current;
+    if (!line) return;
+    line.setLatLngs(trail.map((p) => [p.lat, p.lng] as [number, number]));
+  }, [trail]);
+
+  return (
+    <div
+      ref={containerRef}
+      className={className ? `drive-map ${className}` : "drive-map"}
+      role="application"
+      aria-label="Drive map"
+    />
+  );
+}
