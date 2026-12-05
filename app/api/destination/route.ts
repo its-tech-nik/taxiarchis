@@ -60,11 +60,19 @@ export async function GET(request: Request) {
   url.searchParams.set("lat", String(biasLat));
   url.searchParams.set("lon", String(biasLng));
 
-  const upstream = await fetch(url, {
-    headers: { Accept: "application/json" },
-    // Avoid caching stale search while typing.
-    cache: "no-store",
-  });
+  let upstream: Response;
+  try {
+    upstream = await fetch(url, {
+      headers: { Accept: "application/json" },
+      // Avoid caching stale search while typing.
+      cache: "no-store",
+    });
+  } catch {
+    return NextResponse.json(
+      { error: "Destination search unavailable.", suggestions: [] },
+      { status: 502 },
+    );
+  }
 
   if (!upstream.ok) {
     return NextResponse.json(

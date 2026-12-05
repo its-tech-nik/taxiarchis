@@ -8,3 +8,7 @@ export type DestinationSuggestion = {
 };
 
 export type DestinationPick = DestinationSuggestion;
+
+export function destinationDisplayName(place: DestinationSuggestion): string {
+  return place.secondary ? `${place.label}, ${place.secondary}` : place.label;
+}

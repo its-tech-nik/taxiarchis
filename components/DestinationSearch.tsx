@@ -7,7 +7,11 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
-import type { DestinationPick, DestinationSuggestion } from "@/lib/destination";
+import {
+  destinationDisplayName,
+  type DestinationPick,
+  type DestinationSuggestion,
+} from "@/lib/destination";
 import type { LatLng } from "@/lib/geo";
 
 type DestinationSearchProps = {
@@ -24,12 +28,25 @@ export function DestinationSearch({ bias, onPick }: DestinationSearchProps) {
   const [activeIndex, setActiveIndex] = useState(-1);
   const abortRef = useRef<AbortController | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const biasRef = useRef(bias);
+  /** After a pick, freeze search until the user edits the input. */
+  const lockedRef = useRef(false);
+
+  biasRef.current = bias;
 
   useEffect(() => {
+    if (lockedRef.current) {
+      setLoading(false);
+      setSuggestions([]);
+      setOpen(false);
+      return;
+    }
+
     const trimmed = query.trim();
     if (trimmed.length < 2) {
       setSuggestions([]);
       setLoading(false);
+      setOpen(false);
       return;
     }
 
@@ -40,9 +57,10 @@ export function DestinationSearch({ bias, onPick }: DestinationSearchProps) {
       setLoading(true);
 
       const params = new URLSearchParams({ q: trimmed });
-      if (bias) {
-        params.set("lat", String(bias.lat));
-        params.set("lng", String(bias.lng));
+      const here = biasRef.current;
+      if (here) {
+        params.set("lat", String(here.lat));
+        params.set("lng", String(here.lng));
       }
 
       void fetch(`/api/destination?${params}`, { signal: controller.signal })
@@ -51,13 +69,16 @@ export function DestinationSearch({ bias, onPick }: DestinationSearchProps) {
           return (await res.json()) as { suggestions?: DestinationSuggestion[] };
         })
         .then((data) => {
+          if (lockedRef.current) return;
           setSuggestions(data.suggestions ?? []);
           setActiveIndex(-1);
           setOpen(true);
         })
         .catch((err: unknown) => {
           if (err instanceof DOMException && err.name === "AbortError") return;
+          if (lockedRef.current) return;
           setSuggestions([]);
+          setOpen(false);
         })
         .finally(() => {
           if (!controller.signal.aborted) setLoading(false);
@@ -68,7 +89,7 @@ export function DestinationSearch({ bias, onPick }: DestinationSearchProps) {
       window.clearTimeout(timer);
       abortRef.current?.abort();
     };
-  }, [query, bias]);
+  }, [query]);
 
   useEffect(() => {
     function onPointerDown(event: MouseEvent) {
@@ -81,9 +102,13 @@ export function DestinationSearch({ bias, onPick }: DestinationSearchProps) {
   }, []);
 
   function choose(place: DestinationSuggestion) {
-    setQuery(place.label);
+    lockedRef.current = true;
+    abortRef.current?.abort();
+    setQuery(destinationDisplayName(place));
     setSuggestions([]);
     setOpen(false);
+    setLoading(false);
+    setActiveIndex(-1);
     onPick(place);
   }
 
@@ -124,15 +149,16 @@ export function DestinationSearch({ bias, onPick }: DestinationSearchProps) {
         placeholder="Where to?"
         value={query}
         onChange={(event) => {
+          lockedRef.current = false;
           setQuery(event.target.value);
           setOpen(true);
         }}
         onFocus={() => {
-          if (suggestions.length > 0) setOpen(true);
+          if (!lockedRef.current && suggestions.length > 0) setOpen(true);
         }}
         onKeyDown={onKeyDown}
       />
-      {loading ? (
+      {loading && !lockedRef.current ? (
         <span className="destination-search__status" aria-live="polite">
           Searching…
         </span>
