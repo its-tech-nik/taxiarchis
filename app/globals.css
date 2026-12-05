@@ -384,9 +384,9 @@ body {
   right: 0;
   bottom: 0;
   z-index: 3;
-  height: min(52dvh, 520px);
+  /* ride.jpg is 1672×941 — keep that ratio so the driver isn't squashed. */
+  height: min(48dvh, calc(100vw * 941 / 1672));
   overflow: hidden;
-  /* Transparent so the map shows above the driver clip / silhouette. */
   background: transparent;
   pointer-events: none;
   transition:
@@ -396,12 +396,26 @@ body {
 
 .avatar-stage__frame {
   position: absolute;
-  inset: 0;
+  bottom: 0;
+  left: 50%;
+  translate: -50% 0;
+  height: 100%;
+  width: auto;
+  aspect-ratio: 1672 / 941;
+  max-width: 100%;
 }
 
 /* Soften Commit clip so more of the driver's head stays visible over the map. */
 .avatar-stage .driver-layer {
+  /* Box matches painting AR — 100% 100% no longer distorts. */
+  background-size: 100% 100%;
+  background-position: center;
   clip-path: polygon(0 78%, 100% 28%, 100% 100%, 0 100%);
+}
+
+.avatar-stage .driver-video {
+  /* Same coordinate space as the painting; keep fill only inside correct AR. */
+  object-fit: fill;
 }
 
 .avatar-stage.is-active .driver-layer {
