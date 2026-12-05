@@ -455,11 +455,6 @@ export function DriveApp() {
 
   return (
     <div className={shellClass}>
-      <AvatarStage
-        ref={avatarRef}
-        active={driverSpeaking}
-        onSpeakingChange={setDriverSpeaking}
-      />
       <div className="drive-map-slot">
         <DriveMap position={position} trail={trail} />
         {demoMode ? <div className="demo-badge">Demo GPS</div> : null}
@@ -472,6 +467,11 @@ export function DriveApp() {
           {phase === "ending" ? "Wrapping up…" : "Arrived"}
         </button>
       </div>
+      <AvatarStage
+        ref={avatarRef}
+        active={driverSpeaking}
+        onSpeakingChange={setDriverSpeaking}
+      />
     </div>
   );
 }
