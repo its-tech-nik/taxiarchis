@@ -432,10 +432,48 @@ body {
   white-space: nowrap;
 }
 
+.drive-map-wrap {
+  position: relative;
+  height: 100%;
+  width: 100%;
+}
+
 .drive-map {
   height: 100%;
   width: 100%;
   background: #1c2430;
+}
+
+.follow-btn {
+  position: absolute;
+  z-index: 500;
+  right: 0.75rem;
+  top: max(0.75rem, env(safe-area-inset-top));
+  appearance: none;
+  border: 0;
+  padding: 0.55rem 0.9rem;
+  border-radius: 999px;
+  background: rgb(18 16 14 / 0.88);
+  color: var(--taxi);
+  font-family: var(--font-display), Syne, sans-serif;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.35);
+}
+
+.follow-btn:hover {
+  background: var(--cabin);
+}
+
+.follow-btn:focus-visible {
+  outline: 3px solid var(--fog);
+  outline-offset: 3px;
+}
+
+.drive-shell--with-driver .follow-btn {
+  /* Sit under Arrived when the driver overlay is up. */
+  top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.1rem);
 }
 
 .arrived-btn {

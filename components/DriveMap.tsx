@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { LatLng } from "@/lib/geo";
 import { ATHENS_CENTER } from "@/lib/geo";
 
@@ -15,6 +15,12 @@ export function DriveMap({ position, trail = [], className }: DriveMapProps) {
   const mapRef = useRef<import("leaflet").Map | null>(null);
   const markerRef = useRef<import("leaflet").CircleMarker | null>(null);
   const polylineRef = useRef<import("leaflet").Polyline | null>(null);
+  const followRef = useRef(true);
+  const positionRef = useRef(position);
+  const [following, setFollowing] = useState(true);
+
+  positionRef.current = position;
+  followRef.current = following;
 
   useEffect(() => {
     const el = containerRef.current;
@@ -26,7 +32,7 @@ export function DriveMap({ position, trail = [], className }: DriveMapProps) {
       const L = await import("leaflet");
       if (cancelled || !containerRef.current || mapRef.current) return;
 
-      const center = position ?? ATHENS_CENTER;
+      const center = positionRef.current ?? ATHENS_CENTER;
       const map = L.map(containerRef.current, {
         zoomControl: false,
         attributionControl: true,
@@ -57,6 +63,12 @@ export function DriveMap({ position, trail = [], className }: DriveMapProps) {
         lineCap: "round",
       }).addTo(map);
 
+      // User pan / pinch / keyboard pan unlocks follow.
+      map.on("dragstart", () => {
+        followRef.current = false;
+        setFollowing(false);
+      });
+
       mapRef.current = map;
       requestAnimationFrame(() => map.invalidateSize());
     })();
@@ -68,8 +80,6 @@ export function DriveMap({ position, trail = [], className }: DriveMapProps) {
       markerRef.current = null;
       polylineRef.current = null;
     };
-    // Intentionally mount once; position/trail sync in the effect below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -79,7 +89,9 @@ export function DriveMap({ position, trail = [], className }: DriveMapProps) {
 
     const latLng: [number, number] = [position.lat, position.lng];
     marker.setLatLng(latLng);
-    map.panTo(latLng, { animate: true, duration: 0.4 });
+    if (followRef.current) {
+      map.panTo(latLng, { animate: true, duration: 0.4 });
+    }
   }, [position]);
 
   useEffect(() => {
@@ -105,12 +117,32 @@ export function DriveMap({ position, trail = [], className }: DriveMapProps) {
     return () => observer.disconnect();
   }, []);
 
+  function handleRecenter() {
+    const map = mapRef.current;
+    const here = positionRef.current;
+    if (!map || !here) return;
+    followRef.current = true;
+    setFollowing(true);
+    map.panTo([here.lat, here.lng], { animate: true, duration: 0.45 });
+  }
+
   return (
-    <div
-      ref={containerRef}
-      className={className ? `drive-map ${className}` : "drive-map"}
-      role="application"
-      aria-label="Drive map"
-    />
+    <div className="drive-map-wrap">
+      <div
+        ref={containerRef}
+        className={className ? `drive-map ${className}` : "drive-map"}
+        role="application"
+        aria-label="Drive map"
+      />
+      {!following ? (
+        <button
+          type="button"
+          className="follow-btn"
+          onClick={handleRecenter}
+        >
+          Follow
+        </button>
+      ) : null}
+    </div>
   );
 }
