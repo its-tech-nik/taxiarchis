@@ -2,28 +2,55 @@
 
 import { useState } from "react";
 
-const FACES = [
-  { emoji: "😠", label: "Furious" },
-  { emoji: "😕", label: "Uneasy" },
-  { emoji: "😐", label: "Neutral" },
-  { emoji: "🙂", label: "Amused" },
-  { emoji: "😂", label: "Dying laughing" },
+export const RIDE_FACES = [
+  {
+    emoji: "😠",
+    label: "Furious",
+    cta: "arrived safe, but insane",
+  },
+  {
+    emoji: "😕",
+    label: "Uneasy",
+    cta: "alive. traumatized. thanks.",
+  },
+  {
+    emoji: "😐",
+    label: "Neutral",
+    cta: "got me there. that is all.",
+  },
+  {
+    emoji: "🙂",
+    label: "Amused",
+    cta: "worth every near-miss",
+  },
+  {
+    emoji: "😂",
+    label: "Dying laughing",
+    cta: "best show in Athens",
+  },
 ] as const;
 
+export function rideFaceCta(score: number): string {
+  const face = RIDE_FACES[score - 1];
+  return face?.cta ?? RIDE_FACES[0].cta;
+}
+
 type DriverRatingProps = {
-  /** Optional callback when the passenger picks or changes a score (1–5). */
+  value?: number;
+  /** Fires whenever the passenger picks or changes a face (1–5). */
   onRate?: (score: number) => void;
 };
 
-export function DriverRating({ onRate }: DriverRatingProps) {
+export function DriverRating({ value, onRate }: DriverRatingProps) {
   const [hovered, setHovered] = useState(0);
-  const [rating, setRating] = useState(0);
+  const [internal, setInternal] = useState(0);
+  const rating = value ?? internal;
 
   const preview = rating || hovered;
-  const picked = rating > 0 ? FACES[rating - 1] : null;
+  const picked = rating > 0 ? RIDE_FACES[rating - 1] : null;
 
   function choose(score: number) {
-    setRating(score);
+    if (value === undefined) setInternal(score);
     onRate?.(score);
   }
 
@@ -40,7 +67,7 @@ export function DriverRating({ onRate }: DriverRatingProps) {
         aria-labelledby="driver-rating-label"
         onMouseLeave={() => setHovered(0)}
       >
-        {FACES.map((face, index) => {
+        {RIDE_FACES.map((face, index) => {
           const score = index + 1;
           const active = preview === score;
           const selected = rating === score;

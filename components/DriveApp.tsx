@@ -7,7 +7,10 @@ import {
 } from "@/components/AvatarStage";
 import { DestinationSearch } from "@/components/DestinationSearch";
 import { DriveMap } from "@/components/DriveMap";
-import { DriverRating } from "@/components/DriverRating";
+import {
+  DriverRating,
+  rideFaceCta,
+} from "@/components/DriverRating";
 import { PermissionGate } from "@/components/PermissionGate";
 import { StartScreen } from "@/components/StartScreen";
 import { createAudioMeter } from "@/lib/audio-meter";
@@ -63,6 +66,7 @@ export function DriveApp() {
   const [routing, setRouting] = useState(false);
   const [routeError, setRouteError] = useState<string | null>(null);
   const [focusVehicleToken, setFocusVehicleToken] = useState(0);
+  const [rideMood, setRideMood] = useState(0);
 
   const streamRef = useRef<MediaStream | null>(null);
   const watchIdRef = useRef<number | null>(null);
@@ -528,6 +532,7 @@ export function DriveApp() {
     setRouting(false);
     setRouteError(null);
     setFocusVehicleToken(0);
+    setRideMood(0);
     setDemoMode(isDemoModeFromSearch(window.location.search));
     setPhase("idle");
   }
@@ -537,13 +542,13 @@ export function DriveApp() {
       <section className="ended-screen">
         <h1 className="ended-screen__brand">Taxiarchis</h1>
         <p className="ended-screen__line">Drive ended.</p>
-        <DriverRating />
+        <DriverRating value={rideMood} onRate={setRideMood} />
         <button
           type="button"
           className="ended-screen__thanks"
           onClick={handleThankYou}
         >
-          arrived safe, but insane
+          {rideFaceCta(rideMood)}
         </button>
       </section>
     );
