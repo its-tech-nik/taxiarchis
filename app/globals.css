@@ -367,13 +367,8 @@ body {
   height: 100%;
 }
 
-.drive-shell--map .avatar-stage {
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(12%);
-}
-
-.drive-shell--speaking .avatar-stage {
+/* Driver stays visible for the whole drive; talking video fades via .talking. */
+.drive-shell--with-driver .avatar-stage {
   opacity: 1;
   transform: translateY(0);
 }
@@ -462,8 +457,8 @@ body {
   box-shadow: 0 10px 28px rgb(0 0 0 / 0.35);
 }
 
-/* Keep Arrived clear of the driver overlay while he speaks. */
-.drive-shell--speaking .arrived-btn {
+/* Keep Arrived clear of the always-on driver overlay. */
+.drive-shell--with-driver .arrived-btn {
   bottom: auto;
   top: max(0.85rem, env(safe-area-inset-top));
 }

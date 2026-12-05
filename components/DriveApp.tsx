@@ -449,12 +449,14 @@ export function DriveApp() {
     );
   }
 
-  const shellClass = driverSpeaking
-    ? "drive-shell drive-shell--speaking"
-    : "drive-shell drive-shell--map";
-
   return (
-    <div className={shellClass}>
+    <div
+      className={
+        driverSpeaking
+          ? "drive-shell drive-shell--with-driver is-speaking"
+          : "drive-shell drive-shell--with-driver"
+      }
+    >
       <div className="drive-map-slot">
         <DriveMap position={position} trail={trail} />
         {demoMode ? <div className="demo-badge">Demo GPS</div> : null}
