@@ -28,6 +28,7 @@ import {
   insecureOriginHint,
   isInsecureLanOrigin,
   permissionErrorMessage,
+  queryDrivePermissionStatus,
   requestDrivePermissions,
   requestMicrophoneOptional,
 } from "@/lib/permissions";
@@ -448,10 +449,17 @@ export function DriveApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
-  function handleStart() {
+  async function handleStart() {
     setError(null);
     const useDemo = isDemoModeFromSearch(window.location.search);
     setDemoMode(useDemo);
+
+    // Already granted → skip the Allow access gate and start immediately.
+    const status = await queryDrivePermissionStatus({ demo: useDemo });
+    if (status.ready) {
+      await beginDriveSession(useDemo);
+      return;
+    }
     setPhase("permissions");
   }
 
@@ -461,10 +469,14 @@ export function DriveApp() {
   }
 
   async function handleAllowAccess() {
-    setError(null);
-    setPhase("starting");
     const useDemo = isDemoModeFromSearch(window.location.search);
     setDemoMode(useDemo);
+    await beginDriveSession(useDemo);
+  }
+
+  async function beginDriveSession(useDemo: boolean) {
+    setError(null);
+    setPhase("starting");
 
     try {
       if (useDemo) {

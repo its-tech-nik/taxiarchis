@@ -5,6 +5,9 @@ import {
   canUseMicrophone,
   insecureOriginHint,
   isInsecureLanOrigin,
+  queryDrivePermissionStatus,
+  type BrowserPermissionState,
+  type DrivePermissionSnapshot,
 } from "@/lib/permissions";
 
 type PermissionGateProps = {
@@ -24,13 +27,24 @@ export function PermissionGate({
 }: PermissionGateProps) {
   const [insecureLan, setInsecureLan] = useState(false);
   const [micOk, setMicOk] = useState(true);
+  const [snapshot, setSnapshot] = useState<DrivePermissionSnapshot | null>(
+    null,
+  );
 
   useEffect(() => {
     setInsecureLan(isInsecureLanOrigin());
     setMicOk(canUseMicrophone());
-  }, []);
+    let cancelled = false;
+    void queryDrivePermissionStatus({ demo }).then((next) => {
+      if (!cancelled) setSnapshot(next);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [demo]);
 
   const demoWithoutMic = demo && !micOk;
+  const ready = snapshot?.ready ?? false;
 
   return (
     <section className="permission-gate" aria-labelledby="permission-title">
@@ -45,9 +59,13 @@ export function PermissionGate({
         <p className="permission-gate__line">
           {demoWithoutMic
             ? "Demo GPS will run, but this HTTP LAN URL blocks the microphone. Continue for map-only, or open via localhost / HTTPS for voice."
-            : demo
-              ? "Demo GPS is on — only the mic is needed so he can hear you."
-              : "One tap here, then confirm mic and location when your browser asks."}
+            : ready
+              ? demo
+                ? "Mic already allowed — Demo GPS is ready."
+                : "Mic and location already allowed — you’re set."
+              : demo
+                ? "Demo GPS is on — only the mic is needed so he can hear you."
+                : "One tap here, then confirm mic and location when your browser asks."}
         </p>
 
         <ul className="permission-gate__list">
@@ -58,7 +76,12 @@ export function PermissionGate({
             <span>
               <strong>Microphone</strong>
               <span className="permission-gate__detail">
-                Always listening while he is not talking
+                {demoWithoutMic
+                  ? "Unavailable on this HTTP LAN URL"
+                  : permissionDetail(
+                      snapshot?.microphone,
+                      "Always listening while he is not talking",
+                    )}
               </span>
             </span>
           </li>
@@ -70,7 +93,10 @@ export function PermissionGate({
               <span>
                 <strong>Location</strong>
                 <span className="permission-gate__detail">
-                  Draws this drive’s trail and nearby stories
+                  {permissionDetail(
+                    snapshot?.geolocation,
+                    "Draws this drive’s trail and nearby stories",
+                  )}
                 </span>
               </span>
             </li>
@@ -100,7 +126,9 @@ export function PermissionGate({
               ? "Waiting for browser…"
               : demoWithoutMic
                 ? "Continue without mic"
-                : "Allow access"}
+                : ready
+                  ? "Start drive"
+                  : "Allow access"}
           </button>
           <button
             type="button"
@@ -120,6 +148,10 @@ export function PermissionGate({
           <p className="permission-gate__error" role="status">
             {insecureOriginHint()}
           </p>
+        ) : ready ? (
+          <p className="permission-gate__note">
+            Permissions already granted — no browser prompt this time.
+          </p>
         ) : (
           <p className="permission-gate__note">
             Your browser still shows its own confirm dialog — that part is
@@ -129,6 +161,16 @@ export function PermissionGate({
       </div>
     </section>
   );
+}
+
+function permissionDetail(
+  state: BrowserPermissionState | undefined,
+  fallback: string,
+): string {
+  if (state === "granted") return "Already allowed";
+  if (state === "denied") return "Blocked — enable it in browser settings";
+  if (state === "prompt") return fallback;
+  return fallback;
 }
 
 function MicIcon() {

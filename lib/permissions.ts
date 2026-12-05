@@ -3,9 +3,90 @@ export type DrivePermissions = {
   position: GeolocationPosition;
 };
 
+export type BrowserPermissionState =
+  | "granted"
+  | "denied"
+  | "prompt"
+  | "unknown";
+
+export type DrivePermissionSnapshot = {
+  microphone: BrowserPermissionState;
+  geolocation: BrowserPermissionState;
+  /** True when we can start without showing an Allow access prompt. */
+  ready: boolean;
+  /** True when at least one required permission still needs a browser prompt. */
+  needsAllow: boolean;
+};
+
 /** Mic/camera APIs only exist on HTTPS or localhost — not bare LAN IPs. */
 export function canUseMicrophone(): boolean {
   return Boolean(navigator.mediaDevices?.getUserMedia);
+}
+
+async function queryPermission(
+  name: "microphone" | "geolocation",
+): Promise<BrowserPermissionState> {
+  const permissions = navigator.permissions;
+  if (!permissions?.query) return "unknown";
+  try {
+    const status = await permissions.query({
+      name,
+    } as PermissionDescriptor);
+    if (
+      status.state === "granted" ||
+      status.state === "denied" ||
+      status.state === "prompt"
+    ) {
+      return status.state;
+    }
+    return "unknown";
+  } catch {
+    // Safari / some Chromium builds reject unknown PermissionName values.
+    return "unknown";
+  }
+}
+
+/**
+ * Read current mic/location permission state without triggering prompts.
+ * Demo rides only need the mic (and can proceed without it on insecure LAN).
+ */
+export async function queryDrivePermissionStatus(options: {
+  demo: boolean;
+}): Promise<DrivePermissionSnapshot> {
+  const microphone = await queryPermission("microphone");
+  const geolocation = options.demo
+    ? ("granted" as const)
+    : await queryPermission("geolocation");
+
+  if (options.demo) {
+    if (!canUseMicrophone()) {
+      return {
+        microphone: "denied",
+        geolocation,
+        ready: true,
+        needsAllow: false,
+      };
+    }
+    const ready = microphone === "granted";
+    return {
+      microphone,
+      geolocation,
+      ready,
+      needsAllow: !ready && microphone !== "denied",
+    };
+  }
+
+  const ready = microphone === "granted" && geolocation === "granted";
+  const needsAllow =
+    !ready &&
+    microphone !== "denied" &&
+    geolocation !== "denied" &&
+    (microphone === "prompt" ||
+      microphone === "unknown" ||
+      geolocation === "prompt" ||
+      geolocation === "unknown");
+
+  return { microphone, geolocation, ready, needsAllow };
 }
 
 export function isInsecureLanOrigin(): boolean {
