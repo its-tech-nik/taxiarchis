@@ -18,8 +18,8 @@ export function isInsecureLanOrigin(): boolean {
 export function insecureOriginHint(): string {
   return (
     "This page is on a plain HTTP LAN address, so the browser blocks the microphone. " +
-    "Use http://localhost:3000 on this machine, or open Chrome flags and add this origin under " +
-    "“Insecure origins treated as secure”, then reload."
+    "On a phone, run `pnpm dev:https` on the PC and open https://<lan-ip>:3000 (install the mkcert CA once). " +
+    "On this machine, http://localhost:3000 also works."
   );
 }
 
