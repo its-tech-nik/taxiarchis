@@ -79,6 +79,12 @@ function isGeolocationError(
 
 export function permissionErrorMessage(error: unknown): string {
   if (isGeolocationError(error)) {
+    if (isInsecureLanOrigin()) {
+      return (
+        "Browsers block reliable GPS on plain HTTP LAN addresses. " +
+        "Use ?demo=1 for fake Athens GPS, or open https://<lan-ip>:3000 via `pnpm dev:https` for real location."
+      );
+    }
     if (error.code === 1) {
       return "Location permission was denied. Allow location and try again.";
     }
