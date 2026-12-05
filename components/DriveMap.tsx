@@ -7,13 +7,20 @@ import { ATHENS_CENTER } from "@/lib/geo";
 type DriveMapProps = {
   position: LatLng | null;
   trail?: LatLng[];
+  destination?: LatLng | null;
   className?: string;
 };
 
-export function DriveMap({ position, trail = [], className }: DriveMapProps) {
+export function DriveMap({
+  position,
+  trail = [],
+  destination = null,
+  className,
+}: DriveMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<import("leaflet").Map | null>(null);
   const markerRef = useRef<import("leaflet").CircleMarker | null>(null);
+  const destinationRef = useRef<import("leaflet").CircleMarker | null>(null);
   const polylineRef = useRef<import("leaflet").Polyline | null>(null);
   const followRef = useRef(true);
   const positionRef = useRef(position);
@@ -55,6 +62,14 @@ export function DriveMap({ position, trail = [], className }: DriveMapProps) {
         fillOpacity: 1,
       }).addTo(map);
 
+      destinationRef.current = L.circleMarker([center.lat, center.lng], {
+        radius: 9,
+        color: "#efe6d6",
+        weight: 2,
+        fillColor: "#ff6b4a",
+        fillOpacity: 1,
+      });
+
       polylineRef.current = L.polyline([], {
         color: "#f5c518",
         weight: 4,
@@ -63,7 +78,6 @@ export function DriveMap({ position, trail = [], className }: DriveMapProps) {
         lineCap: "round",
       }).addTo(map);
 
-      // User pan / pinch / keyboard pan unlocks follow.
       map.on("dragstart", () => {
         followRef.current = false;
         setFollowing(false);
@@ -78,6 +92,7 @@ export function DriveMap({ position, trail = [], className }: DriveMapProps) {
       mapRef.current?.remove();
       mapRef.current = null;
       markerRef.current = null;
+      destinationRef.current = null;
       polylineRef.current = null;
     };
   }, []);
@@ -93,6 +108,26 @@ export function DriveMap({ position, trail = [], className }: DriveMapProps) {
       map.panTo(latLng, { animate: true, duration: 0.4 });
     }
   }, [position]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const pin = destinationRef.current;
+    if (!map || !pin) return;
+
+    if (!destination) {
+      if (map.hasLayer(pin)) map.removeLayer(pin);
+      return;
+    }
+
+    pin.setLatLng([destination.lat, destination.lng]);
+    if (!map.hasLayer(pin)) pin.addTo(map);
+
+    followRef.current = false;
+    setFollowing(false);
+    map.flyTo([destination.lat, destination.lng], Math.max(map.getZoom(), 15), {
+      duration: 0.8,
+    });
+  }, [destination]);
 
   useEffect(() => {
     const line = polylineRef.current;

@@ -5,6 +5,7 @@ import {
   AvatarStage,
   type AvatarStageHandle,
 } from "@/components/AvatarStage";
+import { DestinationSearch } from "@/components/DestinationSearch";
 import { DriveMap } from "@/components/DriveMap";
 import { PermissionGate } from "@/components/PermissionGate";
 import { StartScreen } from "@/components/StartScreen";
@@ -14,6 +15,7 @@ import {
   startDemoGps,
   type DemoGpsHandle,
 } from "@/lib/demo-gps";
+import type { DestinationPick } from "@/lib/destination";
 import type { LatLng } from "@/lib/geo";
 import { haversineMeters } from "@/lib/geo";
 import { ARRIVAL_LINE } from "@/lib/persona";
@@ -50,6 +52,7 @@ export function DriveApp() {
   const [trail, setTrail] = useState<LatLng[]>([]);
   const [driverSpeaking, setDriverSpeaking] = useState(false);
   const [demoMode, setDemoMode] = useState(false);
+  const [destination, setDestination] = useState<DestinationPick | null>(null);
 
   const streamRef = useRef<MediaStream | null>(null);
   const watchIdRef = useRef<number | null>(null);
@@ -458,16 +461,26 @@ export function DriveApp() {
       }
     >
       <div className="drive-map-slot">
-        <DriveMap position={position} trail={trail} />
-        {demoMode ? <div className="demo-badge">Demo GPS</div> : null}
-        <button
-          type="button"
-          className="arrived-btn"
-          onClick={handleArrived}
-          disabled={phase === "ending"}
-        >
-          {phase === "ending" ? "Wrapping up…" : "Arrived"}
-        </button>
+        <DriveMap
+          position={position}
+          trail={trail}
+          destination={destination?.position ?? null}
+        />
+        <div className="drive-chrome">
+          <DestinationSearch
+            bias={position}
+            onPick={(place) => setDestination(place)}
+          />
+          {demoMode ? <div className="demo-badge">Demo GPS</div> : null}
+          <button
+            type="button"
+            className="arrived-btn"
+            onClick={handleArrived}
+            disabled={phase === "ending"}
+          >
+            {phase === "ending" ? "Wrapping up…" : "Arrived"}
+          </button>
+        </div>
       </div>
       <AvatarStage
         ref={avatarRef}
