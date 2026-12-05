@@ -543,7 +543,7 @@ export function DriveApp() {
           className="ended-screen__thanks"
           onClick={handleThankYou}
         >
-          Thank you
+          arrived safe, but insane
         </button>
       </section>
     );
