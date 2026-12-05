@@ -57,15 +57,13 @@ export function PermissionGate({
           Before we roll
         </h2>
         <p className="permission-gate__line">
-          {demoWithoutMic
-            ? "Demo GPS will run, but this HTTP LAN URL blocks the microphone. Continue for map-only, or open via localhost / HTTPS for voice."
-            : ready
-              ? demo
-                ? "Mic already allowed — Demo GPS is ready."
-                : "Mic and location already allowed — you’re set."
+          {error
+            ? "Something blocked the drive start. Fix access below, then try again."
+            : demoWithoutMic
+              ? "Demo GPS will run, but this HTTP LAN URL blocks the microphone. Continue for map-only, or open via localhost / HTTPS for voice."
               : demo
                 ? "Demo GPS is on — only the mic is needed so he can hear you."
-                : "One tap here, then confirm mic and location when your browser asks."}
+                : "Allow mic and location, then try again."}
         </p>
 
         <ul className="permission-gate__list">

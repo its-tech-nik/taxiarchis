@@ -28,7 +28,6 @@ import {
   insecureOriginHint,
   isInsecureLanOrigin,
   permissionErrorMessage,
-  queryDrivePermissionStatus,
   requestDrivePermissions,
   requestMicrophoneOptional,
 } from "@/lib/permissions";
@@ -449,18 +448,10 @@ export function DriveApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
-  async function handleStart() {
-    setError(null);
+  function handleStart() {
     const useDemo = isDemoModeFromSearch(window.location.search);
     setDemoMode(useDemo);
-
-    // Already granted → skip the Allow access gate and start immediately.
-    const status = await queryDrivePermissionStatus({ demo: useDemo });
-    if (status.ready) {
-      await beginDriveSession(useDemo);
-      return;
-    }
-    setPhase("permissions");
+    void beginDriveSession(useDemo);
   }
 
   function handlePermissionBack() {
@@ -468,14 +459,16 @@ export function DriveApp() {
     setPhase("idle");
   }
 
-  async function handleAllowAccess() {
+  function handleAllowAccess() {
     const useDemo = isDemoModeFromSearch(window.location.search);
     setDemoMode(useDemo);
-    await beginDriveSession(useDemo);
+    void beginDriveSession(useDemo);
   }
 
   async function beginDriveSession(useDemo: boolean) {
     setError(null);
+    // Stay on the start screen while we talk to the browser — never flash the
+    // permission gate unless the browser answers no / errors out.
     setPhase("starting");
 
     try {
@@ -572,11 +565,11 @@ export function DriveApp() {
     );
   }
 
-  if (phase === "permissions" || phase === "starting") {
+  if (phase === "permissions") {
     return (
       <PermissionGate
         demo={demoMode}
-        busy={phase === "starting"}
+        busy={false}
         error={error}
         onAllow={handleAllowAccess}
         onBack={handlePermissionBack}
@@ -584,10 +577,10 @@ export function DriveApp() {
     );
   }
 
-  if (phase === "idle") {
+  if (phase === "idle" || phase === "starting") {
     return (
       <StartScreen
-        busy={false}
+        busy={phase === "starting"}
         error={null}
         demo={demoMode}
         onStart={handleStart}
