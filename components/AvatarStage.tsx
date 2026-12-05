@@ -18,11 +18,13 @@ export type AvatarStageHandle = {
 
 type AvatarStageProps = {
   active: boolean;
+  /** Slide/fade visibility (can stay up briefly after speech ends). */
+  visible?: boolean;
   onSpeakingChange?: (speaking: boolean) => void;
 };
 
 export const AvatarStage = forwardRef<AvatarStageHandle, AvatarStageProps>(
-  function AvatarStage({ active, onSpeakingChange }, ref) {
+  function AvatarStage({ active, visible = false, onSpeakingChange }, ref) {
     const jawRef = useRef<HTMLCanvasElement>(null);
     const spriteRef = useRef<HTMLDivElement>(null);
     const videoRef = useRef<HTMLVideoElement>(null);
@@ -119,11 +121,16 @@ export const AvatarStage = forwardRef<AvatarStageHandle, AvatarStageProps>(
       },
     }));
 
+    const stageClass = [
+      "avatar-stage",
+      visible ? "is-visible" : "",
+      active ? "is-active" : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+
     return (
-      <div
-        className={active ? "avatar-stage is-active" : "avatar-stage"}
-        aria-hidden={!active}
-      >
+      <div className={stageClass} aria-hidden={!visible}>
         <div className="avatar-stage__frame moving">
           <div className="driver-layer">
             <canvas ref={jawRef} id="jaw" width={160} height={100} />

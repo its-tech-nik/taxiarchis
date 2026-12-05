@@ -52,6 +52,7 @@ export function DriveApp() {
   const [position, setPosition] = useState<LatLng | null>(null);
   const [trail, setTrail] = useState<LatLng[]>([]);
   const [driverSpeaking, setDriverSpeaking] = useState(false);
+  const [driverVisible, setDriverVisible] = useState(false);
   const [demoMode, setDemoMode] = useState(false);
   const [pendingDestination, setPendingDestination] =
     useState<DestinationPick | null>(null);
@@ -95,7 +96,14 @@ export function DriveApp() {
       quietSinceRef.current = null;
       voiceActiveRef.current = false;
       stopRecorder({ discard: true });
+      setDriverVisible(true);
+      return;
     }
+    // Stay on screen briefly after he finishes, then slide/fade away.
+    const hideTimer = window.setTimeout(() => {
+      setDriverVisible(false);
+    }, 5000);
+    return () => window.clearTimeout(hideTimer);
   }, [driverSpeaking]);
 
   useEffect(() => {
@@ -609,6 +617,7 @@ export function DriveApp() {
       <AvatarStage
         ref={avatarRef}
         active={driverSpeaking}
+        visible={driverVisible}
         onSpeakingChange={setDriverSpeaking}
       />
     </div>
