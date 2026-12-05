@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
+@import "../vendor/commit-2026-avatar/avatar.css";
 
 :root {
   --asphalt: #12100e;
@@ -155,20 +156,79 @@ body {
   line-height: 1.4;
 }
 
-/* ——— Drive shell / map ——— */
+/* ——— Drive shell / map / avatar layout ——— */
 
 .drive-shell {
   position: relative;
+  display: flex;
+  flex-direction: column;
   height: 100dvh;
   width: 100%;
   overflow: hidden;
   background: var(--asphalt);
 }
 
+.drive-map-slot {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+}
+
+.drive-shell--speaking .drive-map-slot {
+  flex: 0 0 50%;
+}
+
+.drive-shell--map .avatar-stage {
+  flex: 0 0 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.drive-shell--speaking .avatar-stage {
+  flex: 0 0 50%;
+  height: 50%;
+  opacity: 1;
+}
+
+.avatar-stage {
+  position: relative;
+  overflow: hidden;
+  background: #1a1410;
+  transition:
+    flex-basis 220ms ease,
+    height 220ms ease,
+    opacity 180ms ease;
+}
+
+.avatar-stage__frame {
+  position: absolute;
+  inset: 0;
+}
+
+.avatar-stage .avatar[hidden] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .drive-map {
   height: 100%;
   width: 100%;
   background: #1c2430;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar-stage {
+    transition: none;
+  }
 }
 
 .drive-map .leaflet-control-attribution {

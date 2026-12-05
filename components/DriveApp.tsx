@@ -1,6 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import {
+  AvatarStage,
+  type AvatarStageHandle,
+} from "@/components/AvatarStage";
 import { DriveMap } from "@/components/DriveMap";
 import { StartScreen } from "@/components/StartScreen";
 import type { LatLng } from "@/lib/geo";
@@ -11,14 +15,20 @@ import {
 
 type Phase = "idle" | "starting" | "driving";
 
+const GREETING =
+  "Έλα φίλε μου, κάτσε. Εγώ είμαι ο Ταξιάρχης — άστο πάνω μου, ξέρω όλους τους δρόμους και όλα τα μαγαζιά.";
+
 export function DriveApp() {
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState<string | null>(null);
   const [position, setPosition] = useState<LatLng | null>(null);
   const [trail, setTrail] = useState<LatLng[]>([]);
+  const [driverSpeaking, setDriverSpeaking] = useState(false);
 
   const streamRef = useRef<MediaStream | null>(null);
   const watchIdRef = useRef<number | null>(null);
+  const avatarRef = useRef<AvatarStageHandle>(null);
+  const greetedRef = useRef(false);
 
   useEffect(() => {
     return () => {
@@ -28,8 +38,17 @@ export function DriveApp() {
         navigator.geolocation.clearWatch(watchIdRef.current);
         watchIdRef.current = null;
       }
+      avatarRef.current?.stop();
     };
   }, []);
+
+  useEffect(() => {
+    if (phase !== "driving" || greetedRef.current) return;
+    greetedRef.current = true;
+    void avatarRef.current?.speak(GREETING).catch(() => {
+      // TTS may be unavailable locally/on preview; layout still works when speak succeeds.
+    });
+  }, [phase]);
 
   async function handleStart() {
     setError(null);
@@ -83,9 +102,20 @@ export function DriveApp() {
     );
   }
 
+  const shellClass = driverSpeaking
+    ? "drive-shell drive-shell--speaking"
+    : "drive-shell drive-shell--map";
+
   return (
-    <div className="drive-shell">
-      <DriveMap position={position} trail={trail} />
+    <div className={shellClass}>
+      <AvatarStage
+        ref={avatarRef}
+        active={driverSpeaking}
+        onSpeakingChange={setDriverSpeaking}
+      />
+      <div className="drive-map-slot">
+        <DriveMap position={position} trail={trail} />
+      </div>
     </div>
   );
 }
